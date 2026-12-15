@@ -13,12 +13,14 @@
     <!-- Wspólne style elementów naszego programu -->
     <Window.Resources>
 
-        <!-- STYL PRZYCISKÓW MENU -->
-        <!-- Dzięki temu wszystkie przyciski wyglądają podobnie -->
+        <!-- ============================================ -->
+        <!-- STYL PRZYCISKÓW MENU                         -->
+        <!-- ============================================ -->
+
+        <!-- Dzięki temu wszystkie przyciski mają podobny wygląd -->
         <Style x:Key="PrzyciskMenu" TargetType="Button">
 
             <!-- Wszystkie przyciski korzystają z tej samej metody w C# -->
-            <!-- Metoda zostanie wykonana po kliknięciu przycisku -->
             <EventSetter Event="Click" Handler="PrzyciskMenu_Click"/>
 
             <!-- Podstawowe ustawienia przycisków -->
@@ -46,8 +48,8 @@
                             <StackPanel Orientation="Horizontal"
                                         VerticalAlignment="Center">
 
-                                <!-- Ikona pobierana z właściwości Tag -->
-                                <!-- Korzystamy z ikon dostępnych w Windows -->
+                                <!-- Pobieramy ikonę z właściwości Tag -->
+                                <!-- Korzystamy z ikon systemu Windows -->
                                 <TextBlock Text="{TemplateBinding Tag}"
                                            FontFamily="Segoe MDL2 Assets"
                                            FontSize="17"
@@ -55,7 +57,7 @@
                                            VerticalAlignment="Center"
                                            Margin="0,0,12,0"/>
 
-                                <!-- Tekst wyświetlany na przycisku -->
+                                <!-- Wyświetlamy tekst przycisku -->
                                 <ContentPresenter
                                     VerticalAlignment="Center"/>
 
@@ -96,8 +98,10 @@
 
         </Style>
 
-        <!-- STYL BIAŁYCH KAFELKÓW -->
-        <!-- Wykorzystujemy go na pulpicie głównym -->
+        <!-- ============================================ -->
+        <!-- STYL BIAŁYCH KAFELKÓW                        -->
+        <!-- ============================================ -->
+
         <Style x:Key="Kafelek" TargetType="Border">
 
             <!-- Ustawiamy kolor, zaokrąglenia i odstępy -->
@@ -142,9 +146,69 @@
             <Setter Property="Foreground" Value="#0F766E"/>
         </Style>
 
+        <!-- ============================================ -->
+        <!-- STYL TABELI OSTATNICH PRACOWNIKÓW            -->
+        <!-- ============================================ -->
+
+        <!-- Ustawiamy wspólny wygląd nagłówków tabeli -->
+        <Style x:Key="NaglowekTabeli"
+               TargetType="DataGridColumnHeader">
+
+            <!-- Jasnozielone tło i ciemny tekst -->
+            <Setter Property="Background" Value="#DCEFEB"/>
+            <Setter Property="Foreground" Value="#134E4A"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="7,5"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalContentAlignment"
+                    Value="Left"/>
+
+        </Style>
+
+        <!-- Ustawiamy wygląd komórek tabeli -->
+        <Style x:Key="KomorkaTabeli"
+               TargetType="DataGridCell">
+
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="#1F2937"/>
+            <Setter Property="VerticalContentAlignment"
+                    Value="Center"/>
+
+            <!-- Tworzymy prosty wygląd komórki -->
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridCell">
+
+                        <Border Background="{TemplateBinding Background}"
+                                Padding="7,0">
+
+                            <ContentPresenter
+                                VerticalAlignment="Center"/>
+
+                        </Border>
+
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+
+            <!-- Zmieniamy kolor zaznaczonej komórki -->
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#CDE9E4"/>
+                    <Setter Property="Foreground" Value="#134E4A"/>
+                </Trigger>
+            </Style.Triggers>
+
+        </Style>
+
     </Window.Resources>
 
-    <!-- GŁÓWNY UKŁAD OKNA -->
+    <!-- ============================================ -->
+    <!-- GŁÓWNY UKŁAD OKNA                            -->
+    <!-- ============================================ -->
+
     <Grid>
 
         <!-- Pierwszy wiersz zajmuje pozostałe miejsce -->
@@ -155,7 +219,6 @@
         </Grid.RowDefinitions>
 
         <!-- Dzielimy okno na menu i obszar roboczy -->
-        <!-- Menu ma stałą szerokość, a reszta okna się dopasowuje -->
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="230"/>
             <ColumnDefinition Width="*"/>
@@ -181,7 +244,7 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
 
-                <!-- Nadajemy nazwę menu, żeby móc korzystać z niego w C# -->
+                <!-- Nadajemy nazwę menu, żeby korzystać z niego w C# -->
                 <StackPanel x:Name="MenuBoczne"
                             Margin="16">
 
@@ -206,11 +269,7 @@
                                Foreground="#B8DCD7"
                                Margin="0,12,0,8"/>
 
-                    <!-- Przyciski menu -->
-                    <!-- Tag przechowuje kod ikony systemowej -->
-
-                    <!-- Pulpit główny -->
-                    <!-- Jest podświetlony po uruchomieniu programu -->
+                    <!-- Przycisk pulpitu głównego -->
                     <Button Content="Pulpit główny"
                             Tag="&#xE80F;"
                             Style="{StaticResource PrzyciskMenu}"
@@ -266,7 +325,6 @@
         <!-- ============================================ -->
 
         <!-- Pulpit jest widoczny po uruchomieniu programu -->
-        <!-- Nadaliśmy mu nazwę, żeby móc go pokazywać i ukrywać -->
         <ScrollViewer x:Name="PulpitGlowny"
                       Grid.Row="0"
                       Grid.Column="1"
@@ -303,12 +361,11 @@
                             <TextBlock Text="&#xE716;"
                                        Style="{StaticResource IkonaStatystyki}"/>
 
-                            <!-- Tutaj wyświetlimy liczbę pracowników -->
+                            <!-- Liczba pracowników pobierana z bazy -->
                             <TextBlock x:Name="LiczbaPracownikow"
                                        Text="—"
                                        Style="{StaticResource LiczbaStatystyki}"/>
 
-                            <!-- Opis kafelka -->
                             <TextBlock Text="Pracownicy"
                                        Style="{StaticResource OpisStatystyki}"/>
 
@@ -325,12 +382,11 @@
                             <TextBlock Text="&#xE825;"
                                        Style="{StaticResource IkonaStatystyki}"/>
 
-                            <!-- Tutaj wyświetlimy liczbę działów -->
+                            <!-- Liczba działów pobierana z bazy -->
                             <TextBlock x:Name="LiczbaDzialow"
                                        Text="—"
                                        Style="{StaticResource LiczbaStatystyki}"/>
 
-                            <!-- Opis kafelka -->
                             <TextBlock Text="Działy"
                                        Style="{StaticResource OpisStatystyki}"/>
 
@@ -347,12 +403,11 @@
                             <TextBlock Text="&#xE821;"
                                        Style="{StaticResource IkonaStatystyki}"/>
 
-                            <!-- Tutaj wyświetlimy liczbę stanowisk -->
+                            <!-- Liczba stanowisk pobierana z bazy -->
                             <TextBlock x:Name="LiczbaStanowisk"
                                        Text="—"
                                        Style="{StaticResource LiczbaStatystyki}"/>
 
-                            <!-- Opis kafelka -->
                             <TextBlock Text="Stanowiska"
                                        Style="{StaticResource OpisStatystyki}"/>
 
@@ -369,12 +424,11 @@
                             <TextBlock Text="&#xE770;"
                                        Style="{StaticResource IkonaStatystyki}"/>
 
-                            <!-- Tutaj wyświetlimy liczbę urządzeń -->
+                            <!-- Liczba urządzeń pobierana z bazy -->
                             <TextBlock x:Name="LiczbaSprzetu"
                                        Text="—"
                                        Style="{StaticResource LiczbaStatystyki}"/>
 
-                            <!-- Opis kafelka -->
                             <TextBlock Text="Sprzęt"
                                        Style="{StaticResource OpisStatystyki}"/>
 
@@ -384,8 +438,10 @@
 
                 </UniformGrid>
 
-                <!-- DOLNA CZĘŚĆ PULPITU -->
-                <!-- Dzielimy ją na wykres i tabelę pracowników -->
+                <!-- ======================================== -->
+                <!-- DOLNA CZĘŚĆ PULPITU                     -->
+                <!-- ======================================== -->
+
                 <Grid>
 
                     <!-- Dwie kolumny o jednakowej szerokości -->
@@ -394,7 +450,7 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- Miejsce na wykres pracowników -->
+                    <!-- WYKRES PRACOWNIKÓW WEDŁUG DZIAŁÓW -->
                     <Border Grid.Column="0"
                             Style="{StaticResource Kafelek}"
                             MinHeight="230">
@@ -408,27 +464,43 @@
                                        Foreground="#1F2937"
                                        TextWrapping="Wrap"/>
 
-                            <!-- Miejsce na przyszły wykres -->
-                            <TextBlock Text="&#xE9D9;"
-                                       FontFamily="Segoe MDL2 Assets"
-                                       FontSize="45"
-                                       Foreground="#A1C9C4"
-                                       HorizontalAlignment="Center"
-                                       Margin="0,45,0,15"/>
+                            <!-- Informacja wyświetlana przed pobraniem danych -->
+                            <TextBlock x:Name="InformacjaWykresu"
+                                       Text="Oczekiwanie na dane z SQL Server"
+                                       Foreground="#64748B"
+                                       FontSize="13"
+                                       TextWrapping="Wrap"
+                                       TextAlignment="Center"
+                                       Margin="0,50,0,20"/>
 
-                            <!-- Informacja wyświetlana przed połączeniem -->
-                            <TextBlock
-                                Text="Oczekiwanie na dane z SQL Server"
-                                Foreground="#64748B"
-                                FontSize="13"
-                                TextWrapping="Wrap"
-                                TextAlignment="Center"/>
+                            <!-- Przewijanie wykresu przy dużej liczbie działów -->
+                            <ScrollViewer
+                                HorizontalScrollBarVisibility="Auto"
+                                VerticalScrollBarVisibility="Disabled">
+
+                                <!-- Tutaj dodajemy słupki wykresu z poziomu C# -->
+                                <StackPanel x:Name="WykresDzialow"
+                                            Orientation="Horizontal"
+                                            HorizontalAlignment="Center"
+                                            Margin="0,15,0,5"/>
+
+                            </ScrollViewer>
+
+                            <!-- Łączna liczba pracowników na wykresie -->
+                            <TextBlock x:Name="LacznaLiczbaNaWykresie"
+                                       FontSize="12"
+                                       Foreground="#64748B"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,8,0,0"/>
 
                         </StackPanel>
 
                     </Border>
 
-                    <!-- Miejsce na listę ostatnich pracowników -->
+                    <!-- ======================================== -->
+                    <!-- TABELA OSTATNIO DODANYCH PRACOWNIKÓW     -->
+                    <!-- ======================================== -->
+
                     <Border Grid.Column="1"
                             Style="{StaticResource Kafelek}"
                             MinHeight="230">
@@ -441,21 +513,87 @@
                                 FontSize="17"
                                 FontWeight="SemiBold"
                                 Foreground="#1F2937"
-                                TextWrapping="Wrap"/>
+                                TextWrapping="Wrap"
+                                Margin="0,0,0,12"/>
 
-                            <!-- Ikona pracowników -->
-                            <TextBlock Text="&#xE716;"
-                                       FontFamily="Segoe MDL2 Assets"
-                                       FontSize="45"
-                                       Foreground="#A1C9C4"
-                                       HorizontalAlignment="Center"
-                                       Margin="0,45,0,15"/>
-
-                            <!-- Informacja o braku pobranych danych -->
-                            <TextBlock Text="Brak pobranych danych"
+                            <!-- Informacja wyświetlana przy braku danych -->
+                            <TextBlock x:Name="InformacjaOstatnichPracownikow"
+                                       Text="Brak pobranych danych"
                                        Foreground="#64748B"
                                        FontSize="13"
-                                       TextAlignment="Center"/>
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       Margin="0,30,0,20"/>
+
+                            <!-- DataGrid służy do wyświetlania danych w tabeli -->
+                            <!-- IsReadOnly blokuje możliwość edycji danych -->
+                            <!-- Kolumny definiujemy samodzielnie -->
+                            <DataGrid x:Name="TabelaOstatnichPracownikow"
+                                      AutoGenerateColumns="False"
+                                      IsReadOnly="True"
+                                      CanUserAddRows="False"
+                                      CanUserDeleteRows="False"
+                                      CanUserResizeRows="False"
+                                      CanUserReorderColumns="False"
+                                      CanUserSortColumns="False"
+                                      HeadersVisibility="Column"
+                                      GridLinesVisibility="Horizontal"
+                                      HorizontalGridLinesBrush="#E3EEEC"
+                                      Background="White"
+                                      BorderThickness="0"
+                                      RowBackground="White"
+                                      AlternatingRowBackground="#F5F9F8"
+                                      AlternationCount="2"
+                                      RowHeight="31"
+                                      FontSize="12"
+                                      SelectionMode="Single"
+                                      SelectionUnit="FullRow"
+                                      HorizontalScrollBarVisibility="Auto"
+                                      VerticalScrollBarVisibility="Auto"
+                                      ColumnHeaderStyle="{StaticResource NaglowekTabeli}"
+                                      CellStyle="{StaticResource KomorkaTabeli}"
+                                      Visibility="Collapsed">
+
+                                <!-- Określamy kolumny naszej tabeli -->
+                                <DataGrid.Columns>
+
+                                    <!-- Identyfikator pracownika -->
+                                    <DataGridTextColumn
+                                        Header="ID"
+                                        Binding="{Binding IdPracownika}"
+                                        Width="44"/>
+
+                                    <!-- Imię pracownika -->
+                                    <DataGridTextColumn
+                                        Header="Imię"
+                                        Binding="{Binding Imie}"
+                                        Width="*"
+                                        MinWidth="65"/>
+
+                                    <!-- Nazwisko pracownika -->
+                                    <DataGridTextColumn
+                                        Header="Nazwisko"
+                                        Binding="{Binding Nazwisko}"
+                                        Width="*"
+                                        MinWidth="90"/>
+
+                                    <!-- Nazwa działu pracownika -->
+                                    <DataGridTextColumn
+                                        Header="Dział"
+                                        Binding="{Binding NazwaDzialu}"
+                                        Width="*"
+                                        MinWidth="90"/>
+
+                                </DataGrid.Columns>
+
+                            </DataGrid>
+
+                            <!-- Informacja o liczbie pobranych rekordów -->
+                            <TextBlock x:Name="LiczbaOstatnichPracownikow"
+                                       FontSize="12"
+                                       Foreground="#64748B"
+                                       HorizontalAlignment="Right"
+                                       Margin="0,10,0,0"/>
 
                         </StackPanel>
 
@@ -471,8 +609,7 @@
         <!-- OBSZAR POZOSTAŁYCH MODUŁÓW PROGRAMU          -->
         <!-- ============================================ -->
 
-        <!-- Ten obszar wyświetlamy po wybraniu pozycji z menu -->
-        <!-- Na początku jest ukryty, ponieważ pokazujemy pulpit -->
+        <!-- Na początku obszar jest ukryty -->
         <Grid x:Name="ObszarModulu"
               Grid.Row="0"
               Grid.Column="1"
@@ -487,7 +624,7 @@
                            FontWeight="SemiBold"
                            Foreground="#1F2937"/>
 
-                <!-- Krótki opis aktualnie wybranego modułu -->
+                <!-- Opis wybranego modułu -->
                 <TextBlock x:Name="OpisModulu"
                            FontSize="15"
                            Foreground="#64748B"
@@ -501,7 +638,7 @@
                     <StackPanel VerticalAlignment="Center"
                                 HorizontalAlignment="Center">
 
-                        <!-- Ikona aktualnie wybranego modułu -->
+                        <!-- Ikona wybranego modułu -->
                         <TextBlock x:Name="IkonaModulu"
                                    FontFamily="Segoe MDL2 Assets"
                                    FontSize="55"
@@ -543,11 +680,10 @@
                 Grid.ColumnSpan="2"
                 Background="#103F3C">
 
-            <!-- DockPanel pozwala rozmieścić tekst po obu stronach -->
+            <!-- DockPanel rozmieszcza tekst po obu stronach -->
             <DockPanel Margin="15,0">
 
                 <!-- Informacja o stanie połączenia z bazą danych -->
-                <!-- Nadaliśmy nazwę, żeby później zmieniać tekst w C# -->
                 <TextBlock x:Name="StatusPolaczenia"
                            Text="Baza danych: MojaFirma2026 | Nie połączono"
                            Foreground="White"
@@ -557,7 +693,7 @@
 
                 <!-- Informacja o wersji programu i autorze -->
                 <TextBlock
-                    Text="Wersja 0.04 | Autor: Piotr Sikora"
+                    Text="Wersja 0.05 | Autor: Piotr Sikora"
                     Foreground="White"
                     FontSize="12"
                     VerticalAlignment="Center"
