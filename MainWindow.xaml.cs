@@ -493,6 +493,9 @@ namespace MojaFirma2026
             // Ukrywamy moduł ewidencji pracowników.
             ModulPracownikow.Visibility = Visibility.Collapsed;
 
+            // Ukrywamy również moduł ewidencji działów.
+            ModulDzialow.Visibility = Visibility.Collapsed;
+
             // Ponownie sprawdzamy połączenie z bazą danych.
             if (SprawdzStanPolaczenia())
             {
@@ -517,6 +520,7 @@ namespace MojaFirma2026
             // Ukrywamy pozostałe moduły przed pokazaniem nowego.
             ObszarModulu.Visibility = Visibility.Collapsed;
             ModulPracownikow.Visibility = Visibility.Collapsed;
+            ModulDzialow.Visibility = Visibility.Collapsed;
 
             // Sprawdzamy, czy użytkownik wybrał moduł pracowników.
             if (nazwaModulu == "Pracownicy")
@@ -527,6 +531,15 @@ namespace MojaFirma2026
                 // Pobieramy aktualnych pracowników z SQL Server.
                 // Dane zostaną wyświetlone w tabeli.
                 ModulPracownikow.WczytajPracownikow();
+            }
+            // Sprawdzamy, czy użytkownik wybrał moduł działów.
+            else if (nazwaModulu == "Działy")
+            {
+                // Pokazujemy widok ewidencji działów.
+                ModulDzialow.Visibility = Visibility.Visible;
+
+                // Pobieramy aktualne działy i liczbę ich pracowników.
+                ModulDzialow.WczytajDzialy();
             }
             else
             {

@@ -684,6 +684,18 @@
             Visibility="Collapsed"/>
 
         <!-- ============================================ -->
+        <!-- MODUŁ EWIDENCJI DZIAŁÓW                     -->
+        <!-- ============================================ -->
+
+        <!-- Widok działów zajmuje ten sam obszar co widok pracowników. -->
+        <!-- Wyświetlimy go dopiero po kliknięciu przycisku Działy. -->
+        <widoki:WidokDzialow
+            x:Name="ModulDzialow"
+            Grid.Row="0"
+            Grid.Column="1"
+            Visibility="Collapsed"/>
+
+        <!-- ============================================ -->
         <!-- DOLNY PASEK INFORMACYJNY                     -->
         <!-- ============================================ -->
 
@@ -706,7 +718,7 @@
 
                 <!-- Informacja o wersji programu i autorze -->
                 <TextBlock
-                    Text="Wersja 0.08 | Autor: Piotr Sikora"
+                    Text="Wersja 0.09.1 | Autor: Piotr Sikora"
                     Foreground="White"
                     FontSize="12"
                     VerticalAlignment="Center"
