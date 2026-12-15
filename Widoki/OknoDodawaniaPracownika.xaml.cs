@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Windows;
@@ -9,93 +8,138 @@ using MojaFirma2026.Modele;
 
 namespace MojaFirma2026.Widoki
 {
-    // Klasa odpowiada za działanie okna
-    // służącego do dodawania nowego pracownika.
-    // Dziedziczy po klasie Window.
+    // Klasa odpowiada za działanie formularza pracownika.
+    // Dziedziczy po klasie Window i obsługuje dodawanie oraz edycję.
     public partial class OknoDodawaniaPracownika : Window
     {
-        // Tworzymy obiekt klasy odpowiedzialnej
-        // za operacje na tabeli pracowników.
+        // Obiekt odpowiedzialny za operacje na tabeli pracowników.
         private readonly PracownicyBaza pracownicyBaza =
             new PracownicyBaza();
 
-        // Tworzymy obiekt klasy pobierającej
-        // działy i stanowiska z bazy danych.
+        // Obiekt pobierający działy i stanowiska z bazy danych.
         private readonly SlownikiBaza slownikiBaza =
             new SlownikiBaza();
 
-        // Zmienna informuje, czy podczas wpisywania
-        // daty wystąpił błąd.
+        // Zmienna informuje, czy podczas wpisywania daty wystąpił błąd.
         private bool blednaData = false;
 
-        // Konstruktor okna dodawania pracownika.
-        // Jest wykonywany podczas otwierania formularza.
+        // Jeżeli identyfikator ma wartość, edytujemy istniejącego pracownika.
+        // Jeżeli jest null, dodajemy nowego pracownika.
+        // Identyfikatora nie można zmienić w formularzu.
+        private readonly int? idEdytowanegoPracownika;
+
+        // =============================================
+        // KONSTRUKTORY FORMULARZA
+        // =============================================
+
+        // Konstruktor bez parametrów służy do dodawania pracownika.
         public OknoDodawaniaPracownika()
         {
             // Wczytujemy elementy graficzne z pliku XAML.
             InitializeComponent();
 
+            // Brak identyfikatora oznacza tryb dodawania.
+            idEdytowanegoPracownika = null;
+
             // Domyślnie ustawiamy dzisiejszą datę zatrudnienia.
-            // Użytkownik może ją później zmienić.
             PoleDataZatrudnienia.SelectedDate = DateTime.Today;
 
-            // Pobieramy działy i stanowiska z SQL Server.
+            // Pobieramy działy i stanowiska do list rozwijanych.
             WczytajSlowniki();
+        }
+
+        // Drugi konstruktor służy do edytowania pracownika.
+        // : this() wywołuje pierwszy konstruktor, żeby nie powtarzać kodu.
+        // Przyjmujemy klasę Pracownik, więc możemy też przekazać
+        // obiekt klasy pochodnej PracownikSzczegoly.
+        public OknoDodawaniaPracownika(Pracownik pracownik) : this()
+        {
+            // Zapamiętujemy ID wybranego pracownika.
+            idEdytowanegoPracownika = pracownik.IdPracownika;
+
+            // Zmieniamy tytuł okna oraz wygląd nagłówka.
+            Title = "Edycja pracownika";
+            NaglowekFormularza.Text = "Edycja pracownika";
+            OpisFormularza.Text = "Zmień dane pracownika | ID: "
+                + idEdytowanegoPracownika;
+            IkonaFormularza.Text = "\uE70F";
+            TekstPrzyciskuZapisz.Text = "Zapisz zmiany";
+
+            // Uzupełniamy formularz dotychczasowymi danymi pracownika.
+            WczytajDanePracownika(pracownik);
+        }
+
+        // Metoda uzupełnia wszystkie pola formularza danymi pracownika.
+        // Nie zmieniamy przekazanego obiektu ani danych w bazie.
+        private void WczytajDanePracownika(Pracownik pracownik)
+        {
+            // Uzupełniamy imię, nazwisko i daty.
+            PoleImie.Text = pracownik.Imie;
+            PoleNazwisko.Text = pracownik.Nazwisko;
+            PoleDataUrodzenia.SelectedDate = pracownik.DataUrodzenia;
+            PoleDataZatrudnienia.SelectedDate = pracownik.DataZatrudnienia;
+
+            // Jeżeli pensja nie jest podana, pozostawiamy puste pole.
+            // W przeciwnym razie wyświetlamy liczbę w polskim formacie.
+            if (pracownik.Pensja.HasValue)
+            {
+                PolePensja.Text = pracownik.Pensja.Value.ToString(
+                    "0.00", new CultureInfo("pl-PL"));
+            }
+            else
+            {
+                PolePensja.Text = "";
+            }
+
+            // Jeżeli miasto ma wartość null, wyświetlamy pusty tekst.
+            PoleMiasto.Text = pracownik.Miasto ?? "";
+
+            // Wybieramy dział i stanowisko na podstawie ich identyfikatorów.
+            // Listy zostały wcześniej pobrane przez pierwszy konstruktor.
+            ListaDzialow.SelectedValue = pracownik.IdDzialu;
+            ListaStanowisk.SelectedValue = pracownik.IdStanowiska;
         }
 
         // =============================================
         // POBIERANIE DZIAŁÓW I STANOWISK
         // =============================================
 
-        // Metoda pobiera dane potrzebne do uzupełnienia
-        // list rozwijanych w naszym formularzu.
+        // Metoda pobiera dane potrzebne do list rozwijanych formularza.
         private void WczytajSlowniki()
         {
             try
             {
-                // Pobieramy wszystkie działy z bazy.
-                List<Dzial> dzialy =
-                    slownikiBaza.PobierzDzialy();
-
-                // Pobieramy wszystkie stanowiska z bazy.
-                List<Stanowisko> stanowiska =
-                    slownikiBaza.PobierzStanowiska();
+                // Pobieramy wszystkie działy oraz stanowiska z bazy.
+                List<Dzial> dzialy = slownikiBaza.PobierzDzialy();
+                List<Stanowisko> stanowiska = slownikiBaza.PobierzStanowiska();
 
                 // Przypisujemy dane do list rozwijanych.
                 ListaDzialow.ItemsSource = dzialy;
                 ListaStanowisk.ItemsSource = stanowiska;
 
-                // Na początku nie wybieramy żadnego działu
-                // ani stanowiska za użytkownika.
+                // W trybie dodawania użytkownik sam wybiera obie wartości.
                 ListaDzialow.SelectedIndex = -1;
                 ListaStanowisk.SelectedIndex = -1;
 
-                // Sprawdzamy, czy pobrane listy nie są puste.
+                // Bez działów lub stanowisk nie możemy zapisać pracownika.
                 if (dzialy.Count == 0 || stanowiska.Count == 0)
                 {
-                    // Bez działów lub stanowisk nie możemy
-                    // prawidłowo dodać pracownika.
                     KomunikatFormularza.Text =
                         "Brak działów lub stanowisk w bazie danych.";
-
                     PrzyciskZapisz.IsEnabled = false;
                 }
             }
             catch (Exception ex)
             {
-                // Jeżeli wystąpi błąd pobierania danych,
-                // blokujemy możliwość zapisania pracownika.
+                // W przypadku błędu blokujemy możliwość zapisu.
                 PrzyciskZapisz.IsEnabled = false;
-
-                // Wyświetlamy informację o błędzie.
                 KomunikatFormularza.Text =
                     "Nie udało się pobrać działów lub stanowisk.";
 
+                // Wyświetlamy opis błędu użytkownikowi.
                 MessageBox.Show(
-                    "Wystąpił błąd podczas pobierania danych.\n\n"
-                    + ex.Message,
-                    "Błąd bazy danych",
-                    MessageBoxButton.OK,
+                    "Wystąpił błąd podczas pobierania danych.\n\n" + ex.Message,
+                    "Błąd bazy danych", MessageBoxButton.OK,
                     MessageBoxImage.Warning);
             }
         }
@@ -104,15 +148,12 @@ namespace MojaFirma2026.Widoki
         // OBSŁUGA BŁĘDNEJ DATY
         // =============================================
 
-        // Metoda wykonuje się, gdy użytkownik wpisze
-        // nieprawidłową datę w polu DatePicker.
+        // Metoda wykonuje się, gdy użytkownik wpisze nieprawidłową datę.
         private void Data_Blad(
             object sender, DatePickerDateValidationErrorEventArgs e)
         {
-            // Zapamiętujemy informację o błędzie.
+            // Zapamiętujemy błąd i nie przerywamy działania programu.
             blednaData = true;
-
-            // Nie dopuszczamy do przerwania działania programu.
             e.ThrowException = false;
 
             // Informujemy użytkownika o problemie.
@@ -124,229 +165,177 @@ namespace MojaFirma2026.Widoki
         // SPRAWDZANIE POPRAWNOŚCI DANYCH
         // =============================================
 
-        // Metoda sprawdza poprawność danych w formularzu.
-        // Zwraca true, jeżeli można zapisać pracownika.
-        // Zwraca false, jeżeli dane wymagają poprawienia.
+        // Metoda sprawdza poprawność danych w obu trybach formularza.
+        // Zwraca true, jeżeli można wykonać zapis, albo false w razie błędu.
         private bool SprawdzDane()
         {
             // Usuwamy poprzedni komunikat.
             KomunikatFormularza.Text = "";
 
-            // Sprawdzamy, czy wystąpił błąd wpisywania daty.
+            // Blokujemy zapis po błędzie wpisywania daty.
             if (blednaData)
             {
                 blednaData = false;
-
                 KomunikatFormularza.Text =
-                    "Sprawdź poprawność dat przed zapisaniem.";
-
+                    "Sprawdź widoczne daty przed ponownym zapisaniem. " +
+                    "Pole daty mogło przywrócić poprzednią wartość.";
                 return false;
             }
 
-            // Sprawdzamy, czy użytkownik wpisał imię.
+            // Sprawdzamy obowiązkowe pola tekstowe.
             if (string.IsNullOrWhiteSpace(PoleImie.Text))
             {
-                KomunikatFormularza.Text =
-                    "Należy podać imię pracownika.";
-
+                KomunikatFormularza.Text = "Należy podać imię pracownika.";
                 PoleImie.Focus();
-
                 return false;
             }
 
-            // Sprawdzamy, czy użytkownik wpisał nazwisko.
             if (string.IsNullOrWhiteSpace(PoleNazwisko.Text))
             {
-                KomunikatFormularza.Text =
-                    "Należy podać nazwisko pracownika.";
-
+                KomunikatFormularza.Text = "Należy podać nazwisko pracownika.";
                 PoleNazwisko.Focus();
-
                 return false;
             }
 
-            // Sprawdzamy długość pól tekstowych.
-            // W bazie danych mają typ nvarchar(50).
+            // Pola w bazie mają typ nvarchar(50).
             if (PoleImie.Text.Trim().Length > 50 ||
                 PoleNazwisko.Text.Trim().Length > 50 ||
                 PoleMiasto.Text.Trim().Length > 50)
             {
                 KomunikatFormularza.Text =
                     "Imię, nazwisko i miasto mogą mieć maksymalnie 50 znaków.";
-
                 return false;
             }
 
             // Sprawdzamy, czy podano datę zatrudnienia.
             if (!PoleDataZatrudnienia.SelectedDate.HasValue)
             {
-                KomunikatFormularza.Text =
-                    "Należy podać datę zatrudnienia.";
-
+                KomunikatFormularza.Text = "Należy podać datę zatrudnienia.";
                 return false;
             }
 
             // Data urodzenia jest opcjonalna.
-            // Jeżeli została podana, sprawdzamy jej poprawność.
             if (PoleDataUrodzenia.SelectedDate.HasValue)
             {
-                // Pobieramy wybraną datę urodzenia.
-                DateTime dataUrodzenia =
-                    PoleDataUrodzenia.SelectedDate.Value;
+                DateTime dataUrodzenia = PoleDataUrodzenia.SelectedDate.Value;
 
                 // Data urodzenia nie może być w przyszłości.
                 if (dataUrodzenia > DateTime.Today)
                 {
                     KomunikatFormularza.Text =
                         "Data urodzenia nie może być w przyszłości.";
-
                     return false;
                 }
 
-                // Data zatrudnienia nie może być wcześniejsza
-                // od daty urodzenia pracownika.
-                if (PoleDataZatrudnienia.SelectedDate.Value
-                    < dataUrodzenia)
+                // Data zatrudnienia nie może być wcześniejsza od urodzenia.
+                if (PoleDataZatrudnienia.SelectedDate.Value < dataUrodzenia)
                 {
                     KomunikatFormularza.Text =
                         "Data zatrudnienia nie może być wcześniejsza od daty urodzenia.";
-
                     return false;
                 }
             }
 
-            // Pensja nie jest obowiązkowa.
-            // Sprawdzamy ją tylko wtedy, gdy podano wartość.
+            // Pensję sprawdzamy tylko wtedy, gdy podano wartość.
             if (!string.IsNullOrWhiteSpace(PolePensja.Text))
             {
-                // Ustawiamy polski format liczb.
+                // Próbujemy zamienić tekst na liczbę w polskim formacie.
                 CultureInfo kultura = new CultureInfo("pl-PL");
-
-                // Próbujemy zamienić wpisany tekst na liczbę.
-                // TryParse zwraca false, jeżeli tekst
-                // nie jest prawidłową liczbą.
                 bool poprawnaPensja = decimal.TryParse(
-                    PolePensja.Text.Trim(),
-                    NumberStyles.Number,
-                    kultura,
-                    out decimal pensja);
+                    PolePensja.Text.Trim(), NumberStyles.Number,
+                    kultura, out decimal pensja);
 
-                // Jeżeli nie udało się odczytać liczby,
-                // wyświetlamy odpowiedni komunikat.
                 if (!poprawnaPensja)
                 {
-                    KomunikatFormularza.Text =
-                        "Podaj prawidłową pensję, np. 6500,00.";
-
+                    KomunikatFormularza.Text = "Podaj prawidłową pensję, np. 6500,00.";
                     PolePensja.Focus();
-
                     return false;
                 }
 
                 // Wynagrodzenie nie może być ujemne.
                 if (pensja < 0)
                 {
-                    KomunikatFormularza.Text =
-                        "Pensja nie może być ujemna.";
-
+                    KomunikatFormularza.Text = "Pensja nie może być ujemna.";
                     return false;
                 }
 
                 // Sprawdzamy maksymalną wartość dla decimal(10,2).
                 if (pensja > 99999999.99m)
                 {
-                    KomunikatFormularza.Text =
-                        "Podana pensja jest zbyt wysoka.";
-
+                    KomunikatFormularza.Text = "Podana pensja jest zbyt wysoka.";
                     return false;
                 }
 
-                // Pensja może mieć maksymalnie
-                // dwa znaczące miejsca po przecinku.
+                // Pensja może mieć maksymalnie dwa znaczące miejsca po przecinku.
                 if (decimal.Round(pensja, 2) != pensja)
                 {
                     KomunikatFormularza.Text =
                         "Pensja może mieć maksymalnie dwa miejsca po przecinku.";
-
                     return false;
                 }
             }
 
-            // Sprawdzamy, czy wybrano dział pracownika.
+            // Sprawdzamy, czy wybrano dział oraz stanowisko.
             if (ListaDzialow.SelectedValue == null)
             {
-                KomunikatFormularza.Text =
-                    "Należy wybrać dział pracownika.";
-
+                KomunikatFormularza.Text = "Należy wybrać dział pracownika.";
                 return false;
             }
 
-            // Sprawdzamy, czy wybrano stanowisko.
             if (ListaStanowisk.SelectedValue == null)
             {
-                KomunikatFormularza.Text =
-                    "Należy wybrać stanowisko pracownika.";
-
+                KomunikatFormularza.Text = "Należy wybrać stanowisko pracownika.";
                 return false;
             }
 
-            // Jeżeli wszystkie dane są prawidłowe,
-            // pozwalamy na zapisanie pracownika.
+            // Wszystkie dane są prawidłowe.
             return true;
         }
 
         // =============================================
-        // ZAPISYWANIE NOWEGO PRACOWNIKA
+        // ZAPISYWANIE DANYCH PRACOWNIKA
         // =============================================
 
         // Metoda wykonywana po kliknięciu przycisku Zapisz.
-        private void PrzyciskZapisz_Click(
-            object sender, RoutedEventArgs e)
+        // W zależności od trybu dodaje pracownika lub aktualizuje jego dane.
+        private void PrzyciskZapisz_Click(object sender, RoutedEventArgs e)
         {
-            // Najpierw sprawdzamy poprawność danych.
+            // Kończymy metodę bez zapisu, jeżeli dane są niepoprawne.
             if (!SprawdzDane())
             {
-                // Jeżeli dane są niepoprawne,
-                // kończymy działanie metody bez zapisu.
                 return;
             }
 
+            // Sprawdzamy, czy formularz został otwarty w trybie edycji.
+            bool czyEdycja = idEdytowanegoPracownika.HasValue;
+
             try
             {
-                // Tworzymy nowy obiekt klasy Pracownik.
+                // Tworzymy nowy obiekt, aby nie zmieniać danych
+                // wyświetlanych w tabeli przed udanym zapisem.
                 Pracownik pracownik = new Pracownik();
 
-                // Pobieramy imię i nazwisko z formularza.
-                // Trim usuwa zbędne spacje z początku i końca.
+                // Pobieramy imię i nazwisko bez zbędnych spacji.
                 pracownik.Imie = PoleImie.Text.Trim();
                 pracownik.Nazwisko = PoleNazwisko.Text.Trim();
 
-                // Pobieramy datę urodzenia.
-                // Jeżeli jej nie podano, pozostanie null.
-                pracownik.DataUrodzenia =
-                    PoleDataUrodzenia.SelectedDate;
+                // Pobieramy daty. Data zatrudnienia została sprawdzona.
+                pracownik.DataUrodzenia = PoleDataUrodzenia.SelectedDate;
+                pracownik.DataZatrudnienia = PoleDataZatrudnienia.SelectedDate.GetValueOrDefault();
 
-                // Pobieramy obowiązkową datę zatrudnienia.
-                pracownik.DataZatrudnienia =
-                    PoleDataZatrudnienia.SelectedDate.Value;
-
-                // Sprawdzamy, czy podano wynagrodzenie.
+                // Jeżeli nie podano pensji, ustawiamy null.
                 if (string.IsNullOrWhiteSpace(PolePensja.Text))
                 {
-                    // Jeżeli nie podano pensji,
-                    // ustawiamy wartość null.
                     pracownik.Pensja = null;
                 }
                 else
                 {
-                    // Zamieniamy tekst na liczbę dziesiętną
-                    // zgodnie z polskim formatem liczb.
+                    // Zamieniamy tekst na liczbę zgodnie z polskim formatem.
                     pracownik.Pensja = decimal.Parse(
-                        PolePensja.Text.Trim(),
-                        new CultureInfo("pl-PL"));
+                        PolePensja.Text.Trim(), new CultureInfo("pl-PL"));
                 }
 
-                // Sprawdzamy, czy podano miasto.
+                // Puste pole miasta zapisujemy jako null.
                 if (string.IsNullOrWhiteSpace(PoleMiasto.Text))
                 {
                     pracownik.Miasto = null;
@@ -356,55 +345,63 @@ namespace MojaFirma2026.Widoki
                     pracownik.Miasto = PoleMiasto.Text.Trim();
                 }
 
-                // Pobieramy identyfikator wybranego działu.
-                // Użytkownik widzi nazwę, ale baza potrzebuje ID.
-                pracownik.IdDzialu =
-                    Convert.ToInt32(ListaDzialow.SelectedValue);
+                // Użytkownik widzi nazwy, ale do bazy przekazujemy ID.
+                pracownik.IdDzialu = Convert.ToInt32(ListaDzialow.SelectedValue);
+                pracownik.IdStanowiska = Convert.ToInt32(ListaStanowisk.SelectedValue);
 
-                // Pobieramy identyfikator stanowiska.
-                pracownik.IdStanowiska =
-                    Convert.ToInt32(ListaStanowisk.SelectedValue);
+                // Wybieramy odpowiednią operację na bazie danych.
+                if (czyEdycja)
+                {
+                    // Przy edycji zachowujemy dotychczasowy identyfikator.
+                    pracownik.IdPracownika = idEdytowanegoPracownika.GetValueOrDefault();
 
-                // Wywołujemy metodę zapisującą pracownika
-                // w bazie SQL Server za pomocą INSERT.
-                pracownicyBaza.DodajPracownika(pracownik);
+                    // UPDATE zmienia dane istniejącego pracownika.
+                    pracownicyBaza.EdytujPracownika(pracownik);
+                }
+                else
+                {
+                    // INSERT dodaje nowy rekord. SQL Server sam nadaje ID.
+                    pracownicyBaza.DodajPracownika(pracownik);
+                }
             }
             catch (Exception ex)
             {
-                // Jeżeli wystąpi błąd, informujemy użytkownika.
-                // Formularz pozostaje otwarty.
-                MessageBox.Show(
-                    "Nie udało się zapisać pracownika.\n\n"
-                    + ex.Message,
-                    "Błąd zapisywania danych",
-                    MessageBoxButton.OK,
+                // Jeżeli wystąpi błąd, formularz pozostaje otwarty.
+                MessageBox.Show(this,
+                    "Nie udało się zapisać pracownika.\n\n" + ex.Message,
+                    "Błąd zapisywania danych", MessageBoxButton.OK,
                     MessageBoxImage.Warning);
-
                 return;
             }
 
-            // Informujemy o prawidłowym zapisaniu pracownika.
-            MessageBox.Show(
-                this,
-                "Pracownik został pomyślnie dodany do bazy danych.",
-                "Dodawanie pracownika",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            // Wyświetlamy komunikat odpowiedni dla wykonanej operacji.
+            if (czyEdycja)
+            {
+                MessageBox.Show(this, "Zmiany danych pracownika zostały zapisane.",
+                    "Edycja pracownika", MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
+            else
+            {
+                MessageBox.Show(this,
+                    "Pracownik został pomyślnie dodany do bazy danych.",
+                    "Dodawanie pracownika", MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
 
-            // Zwracamy informację o udanym zapisie.
-            // DialogResult zamknie również okno dialogowe.
+            // Zwracamy informację o udanym zapisie i zamykamy okno dialogowe.
+            // Widok pracowników wykorzysta ten wynik do odświeżenia tabeli.
             DialogResult = true;
         }
 
         // =============================================
-        // ANULOWANIE DODAWANIA PRACOWNIKA
+        // ANULOWANIE FORMULARZA
         // =============================================
 
-        // Metoda wykonywana po kliknięciu przycisku Anuluj.
-        private void PrzyciskAnuluj_Click(
-            object sender, RoutedEventArgs e)
+        // Metoda zamyka formularz bez dodawania lub edytowania pracownika.
+        private void PrzyciskAnuluj_Click(object sender, RoutedEventArgs e)
         {
-            // Zwracamy false i zamykamy okno bez zapisu.
+            // Zwracamy false. Nie wykonujemy żadnego polecenia SQL.
             DialogResult = false;
         }
     }

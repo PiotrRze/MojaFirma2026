@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
@@ -127,6 +126,57 @@ namespace MojaFirma2026.Widoki
 
             // Jeżeli użytkownik anulował dodawanie,
             // nie wykonujemy żadnych dodatkowych operacji.
+        }
+
+        // =============================================
+        // EDYTOWANIE PRACOWNIKA
+        // =============================================
+
+        // Metoda wykonywana po kliknięciu przycisku Edytuj.
+        // Otwiera formularz z danymi zaznaczonego pracownika.
+        private void PrzyciskEdytuj_Click(
+            object sender, RoutedEventArgs e)
+        {
+            // SelectedItem przechowuje obiekt zaznaczony w tabeli.
+            // Sprawdzamy, czy jest to obiekt klasy PracownikSzczegoly.
+            if (TabelaPracownikow.SelectedItem is PracownikSzczegoly pracownik)
+            {
+                // Korzystamy z drugiego konstruktora formularza.
+                // Przekazujemy wybranego pracownika, żeby uzupełnić jego dane.
+                // PracownikSzczegoly dziedziczy po klasie Pracownik,
+                // dlatego możemy przekazać ten obiekt do konstruktora.
+                OknoDodawaniaPracownika okno =
+                    new OknoDodawaniaPracownika(pracownik);
+
+                // Ustawiamy właściciela okna dialogowego.
+                Window? glowneOkno = Window.GetWindow(this);
+                if (glowneOkno != null)
+                {
+                    okno.Owner = glowneOkno;
+                }
+
+                // Otwieramy formularz i czekamy na jego zamknięcie.
+                bool? wynik = okno.ShowDialog();
+
+                // Jeżeli zmiany zapisano, pobieramy aktualne dane z bazy.
+                // Liczba pracowników nie powinna się zmienić po edycji.
+                if (wynik == true)
+                {
+                    WczytajPracownikow();
+                }
+
+                // Anulowanie nie powoduje zapisu ani odświeżania tabeli.
+            }
+            else
+            {
+                // Bez zaznaczonego pracownika nie wiemy, który rekord zmienić.
+                // Informujemy użytkownika i nie otwieramy formularza.
+                MessageBox.Show(
+                    "Najpierw zaznacz pracownika w tabeli.",
+                    "Edycja pracownika",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
         }
 
         // =============================================

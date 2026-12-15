@@ -42,23 +42,15 @@
                         <!-- Zmieniamy wygląd przycisku po najechaniu -->
                         <ControlTemplate.Triggers>
 
-                            <Trigger Property="IsMouseOver"
-                                     Value="True">
-
+                            <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="TloPrzycisku"
-                                        Property="Opacity"
-                                        Value="0.85"/>
-
+                                        Property="Opacity" Value="0.85"/>
                             </Trigger>
 
                             <!-- Podświetlamy przycisk po kliknięciu -->
-                            <Trigger Property="IsPressed"
-                                     Value="True">
-
+                            <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="TloPrzycisku"
-                                        Property="Opacity"
-                                        Value="0.7"/>
-
+                                        Property="Opacity" Value="0.7"/>
                             </Trigger>
 
                         </ControlTemplate.Triggers>
@@ -90,27 +82,21 @@
 
         <!-- Dzielimy widok na cztery części -->
         <Grid.RowDefinitions>
-
             <!-- Nagłówek modułu -->
             <RowDefinition Height="Auto"/>
-
             <!-- Przyciski nad tabelą -->
             <RowDefinition Height="Auto"/>
-
             <!-- Tabela zajmuje pozostałe wolne miejsce -->
             <RowDefinition Height="*"/>
-
             <!-- Informacja o liczbie pracowników -->
             <RowDefinition Height="Auto"/>
-
         </Grid.RowDefinitions>
 
         <!-- ============================================ -->
         <!-- NAGŁÓWEK MODUŁU                             -->
         <!-- ============================================ -->
 
-        <StackPanel Grid.Row="0"
-                    Margin="0,0,0,20">
+        <StackPanel Grid.Row="0" Margin="0,0,0,20">
 
             <!-- Nazwa aktualnego modułu -->
             <TextBlock Text="Pracownicy"
@@ -119,11 +105,10 @@
                        Foreground="#1F2937"/>
 
             <!-- Krótki opis modułu -->
-            <TextBlock
-                Text="Ewidencja pracowników przedsiębiorstwa"
-                FontSize="15"
-                Foreground="#64748B"
-                Margin="0,5,0,0"/>
+            <TextBlock Text="Ewidencja pracowników przedsiębiorstwa"
+                       FontSize="15"
+                       Foreground="#64748B"
+                       Margin="0,5,0,0"/>
 
         </StackPanel>
 
@@ -150,8 +135,28 @@
                                Margin="0,0,8,0"/>
 
                     <!-- Tekst wyświetlany na przycisku -->
-                    <TextBlock Text="Dodaj"
-                               VerticalAlignment="Center"/>
+                    <TextBlock Text="Dodaj" VerticalAlignment="Center"/>
+
+                </StackPanel>
+
+            </Button>
+
+            <!-- Przycisk otwiera formularz z danymi zaznaczonego pracownika -->
+            <Button x:Name="PrzyciskEdytuj"
+                    Style="{StaticResource PrzyciskOperacji}"
+                    Click="PrzyciskEdytuj_Click">
+
+                <StackPanel Orientation="Horizontal">
+
+                    <!-- Ikona ołówka dostępna w Windows -->
+                    <TextBlock Text="&#xE70F;"
+                               FontFamily="Segoe MDL2 Assets"
+                               FontSize="16"
+                               VerticalAlignment="Center"
+                               Margin="0,0,8,0"/>
+
+                    <!-- Tekst wyświetlany na przycisku -->
+                    <TextBlock Text="Edytuj" VerticalAlignment="Center"/>
 
                 </StackPanel>
 
@@ -172,15 +177,13 @@
                                Margin="0,0,8,0"/>
 
                     <!-- Tekst wyświetlany na przycisku -->
-                    <TextBlock Text="Odśwież"
-                               VerticalAlignment="Center"/>
+                    <TextBlock Text="Odśwież" VerticalAlignment="Center"/>
 
                 </StackPanel>
 
             </Button>
 
-            <!-- W kolejnych wersjach dodamy tutaj -->
-            <!-- przyciski Edytuj oraz Usuń -->
+            <!-- W kolejnej wersji dodamy przycisk Usuń -->
 
         </StackPanel>
 
@@ -198,12 +201,10 @@
 
             <!-- Delikatny cień pod tabelą -->
             <Border.Effect>
-
                 <DropShadowEffect Color="#134E4A"
                                   BlurRadius="10"
                                   ShadowDepth="2"
                                   Opacity="0.08"/>
-
             </Border.Effect>
 
             <!-- DataGrid wyświetla pracowników pobranych z bazy -->
@@ -240,60 +241,44 @@
                 <DataGrid.Columns>
 
                     <!-- Identyfikator pracownika -->
-                    <DataGridTextColumn
-                        Header="ID"
-                        Binding="{Binding IdPracownika}"
-                        Width="50"/>
+                    <DataGridTextColumn Header="ID"
+                        Binding="{Binding IdPracownika}" Width="50"/>
 
                     <!-- Imię pracownika -->
-                    <DataGridTextColumn
-                        Header="Imię"
-                        Binding="{Binding Imie}"
-                        Width="100"/>
+                    <DataGridTextColumn Header="Imię"
+                        Binding="{Binding Imie}" Width="100"/>
 
                     <!-- Nazwisko pracownika -->
-                    <DataGridTextColumn
-                        Header="Nazwisko"
-                        Binding="{Binding Nazwisko}"
-                        Width="125"/>
+                    <DataGridTextColumn Header="Nazwisko"
+                        Binding="{Binding Nazwisko}" Width="125"/>
 
                     <!-- Data urodzenia pracownika -->
                     <!-- StringFormat określa sposób wyświetlania daty -->
-                    <DataGridTextColumn
-                        Header="Data urodzenia"
+                    <DataGridTextColumn Header="Data urodzenia"
                         Binding="{Binding DataUrodzenia, StringFormat=dd.MM.yyyy}"
                         Width="115"/>
 
                     <!-- Data rozpoczęcia pracy -->
-                    <DataGridTextColumn
-                        Header="Data zatrudnienia"
+                    <DataGridTextColumn Header="Data zatrudnienia"
                         Binding="{Binding DataZatrudnienia, StringFormat=dd.MM.yyyy}"
                         Width="135"/>
 
                     <!-- Wynagrodzenie pracownika -->
                     <!-- N2 oznacza dwa miejsca po przecinku -->
-                    <DataGridTextColumn
-                        Header="Pensja (zł)"
-                        Binding="{Binding Pensja, StringFormat=N2}"
-                        Width="110"/>
+                    <DataGridTextColumn Header="Pensja (zł)"
+                        Binding="{Binding Pensja, StringFormat=N2}" Width="110"/>
 
                     <!-- Miasto zamieszkania pracownika -->
-                    <DataGridTextColumn
-                        Header="Miasto"
-                        Binding="{Binding Miasto}"
-                        Width="140"/>
+                    <DataGridTextColumn Header="Miasto"
+                        Binding="{Binding Miasto}" Width="140"/>
 
                     <!-- Wyświetlamy nazwę działu zamiast ID -->
-                    <DataGridTextColumn
-                        Header="Dział"
-                        Binding="{Binding NazwaDzialu}"
-                        Width="130"/>
+                    <DataGridTextColumn Header="Dział"
+                        Binding="{Binding NazwaDzialu}" Width="130"/>
 
                     <!-- Wyświetlamy nazwę stanowiska zamiast ID -->
-                    <DataGridTextColumn
-                        Header="Stanowisko"
-                        Binding="{Binding NazwaStanowiska}"
-                        Width="170"/>
+                    <DataGridTextColumn Header="Stanowisko"
+                        Binding="{Binding NazwaStanowiska}" Width="170"/>
 
                 </DataGrid.Columns>
 

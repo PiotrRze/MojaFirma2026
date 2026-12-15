@@ -276,5 +276,125 @@ namespace MojaFirma2026.Dane
             // Po zakończeniu działania metody połączenie
             // zostaje automatycznie zamknięte dzięki using.
         }
+
+        // =============================================
+        // EDYCJA DANYCH PRACOWNIKA
+        // =============================================
+
+        // Metoda aktualizuje dane istniejącego pracownika.
+        // Przyjmuje obiekt klasy Pracownik zawierający nowe dane.
+        // Identyfikator wskazuje pracownika, którego chcemy edytować.
+        public void EdytujPracownika(Pracownik pracownik)
+        {
+            // Przygotowujemy zapytanie SQL UPDATE.
+            // Zmieniamy wszystkie dane poza identyfikatorem.
+            // WHERE ogranicza aktualizację do jednego pracownika.
+            string zapytanie = @"
+                UPDATE dbo.Pracownicy
+                SET
+                    Imie = @Imie,
+                    Nazwisko = @Nazwisko,
+                    DataUrodzenia = @DataUrodzenia,
+                    DataZatrudnienia = @DataZatrudnienia,
+                    Pensja = @Pensja,
+                    Miasto = @Miasto,
+                    IdDzialu = @IdDzialu,
+                    IdStanowiska = @IdStanowiska
+                WHERE IdPracownika = @IdPracownika;";
+
+            // Tworzymy połączenie z bazą danych.
+            using (SqlConnection polaczenie =
+                polaczenieBazy.UtworzPolaczenie())
+            {
+                // Otwieramy połączenie z SQL Server.
+                polaczenie.Open();
+
+                // Tworzymy polecenie SQL.
+                using (SqlCommand polecenie =
+                    new SqlCommand(zapytanie, polaczenie))
+                {
+                    // Dodajemy parametry zapytania SQL.
+                    // Nie wstawiamy danych bezpośrednio do zapytania.
+
+                    // Przekazujemy ID pracownika, którego edytujemy.
+                    polecenie.Parameters.Add(
+                        "@IdPracownika", SqlDbType.Int)
+                        .Value = pracownik.IdPracownika;
+
+                    // Przekazujemy nowe imię pracownika.
+                    polecenie.Parameters.Add(
+                        "@Imie", SqlDbType.NVarChar, 50)
+                        .Value = pracownik.Imie;
+
+                    // Przekazujemy nowe nazwisko pracownika.
+                    polecenie.Parameters.Add(
+                        "@Nazwisko", SqlDbType.NVarChar, 50)
+                        .Value = pracownik.Nazwisko;
+
+                    // Data urodzenia nie jest obowiązkowa.
+                    // Jeżeli jej nie podano, zapisujemy NULL.
+                    polecenie.Parameters.Add(
+                        "@DataUrodzenia", SqlDbType.Date)
+                        .Value =
+                        (object?)pracownik.DataUrodzenia
+                        ?? DBNull.Value;
+
+                    // Przekazujemy obowiązkową datę zatrudnienia.
+                    polecenie.Parameters.Add(
+                        "@DataZatrudnienia", SqlDbType.Date)
+                        .Value = pracownik.DataZatrudnienia;
+
+                    // Tworzymy parametr wynagrodzenia.
+                    // W bazie pensja posiada typ decimal(10,2).
+                    SqlParameter parametrPensji =
+                        polecenie.Parameters.Add(
+                            "@Pensja", SqlDbType.Decimal);
+
+                    // Ustawiamy łączną liczbę cyfr i miejsc po przecinku.
+                    parametrPensji.Precision = 10;
+                    parametrPensji.Scale = 2;
+
+                    // Jeżeli nie podano pensji, zapisujemy NULL.
+                    parametrPensji.Value =
+                        (object?)pracownik.Pensja
+                        ?? DBNull.Value;
+
+                    // Przekazujemy miasto zamieszkania pracownika.
+                    // Jeżeli pole jest puste, zapisujemy NULL.
+                    polecenie.Parameters.Add(
+                        "@Miasto", SqlDbType.NVarChar, 50)
+                        .Value =
+                        string.IsNullOrWhiteSpace(pracownik.Miasto)
+                        ? DBNull.Value
+                        : (object)pracownik.Miasto;
+
+                    // Przekazujemy identyfikator wybranego działu.
+                    polecenie.Parameters.Add(
+                        "@IdDzialu", SqlDbType.Int)
+                        .Value = pracownik.IdDzialu;
+
+                    // Przekazujemy identyfikator stanowiska.
+                    polecenie.Parameters.Add(
+                        "@IdStanowiska", SqlDbType.Int)
+                        .Value = pracownik.IdStanowiska;
+
+                    // Wykonujemy UPDATE i pobieramy liczbę
+                    // rekordów objętych aktualizacją.
+                    int liczbaZmienionychRekordow =
+                        polecenie.ExecuteNonQuery();
+
+                    // Jeżeli nie znaleziono pracownika o podanym ID,
+                    // zgłaszamy błąd zamiast informować o udanym zapisie.
+                    if (liczbaZmienionychRekordow == 0)
+                    {
+                        throw new InvalidOperationException(
+                            "Nie znaleziono pracownika do edycji.");
+                    }
+                }
+            }
+
+            // Using automatycznie zamyka połączenie
+            // i zwalnia wykorzystane zasoby.
+        }
     }
 }

@@ -13,7 +13,6 @@
 
     <!-- Wspólne style elementów naszego formularza -->
     <Window.Resources>
-
         <!-- Styl opisów znajdujących się nad polami -->
         <Style x:Key="OpisPola" TargetType="TextBlock">
             <Setter Property="FontSize" Value="13"/>
@@ -30,8 +29,7 @@
             <Setter Property="Background" Value="#FAFDFC"/>
             <Setter Property="BorderBrush" Value="#B7D5D0"/>
             <Setter Property="Foreground" Value="#1F2937"/>
-            <Setter Property="VerticalContentAlignment"
-                    Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
 
         <!-- Styl list rozwijanych -->
@@ -53,7 +51,6 @@
 
         <!-- Styl przycisków formularza -->
         <Style x:Key="PrzyciskFormularza" TargetType="Button">
-
             <Setter Property="Background" Value="#0F766E"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="FontSize" Value="14"/>
@@ -67,134 +64,76 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-
                         <Border x:Name="TloPrzycisku"
                                 Background="{TemplateBinding Background}"
                                 Padding="{TemplateBinding Padding}"
                                 CornerRadius="7">
-
-                            <ContentPresenter
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"/>
-
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
                         </Border>
-
                         <!-- Zmieniamy wygląd przycisku -->
                         <ControlTemplate.Triggers>
-
                             <!-- Podświetlenie po najechaniu myszką -->
-                            <Trigger Property="IsMouseOver"
-                                     Value="True">
-                                <Setter TargetName="TloPrzycisku"
-                                        Property="Opacity"
-                                        Value="0.85"/>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TloPrzycisku" Property="Opacity" Value="0.85"/>
                             </Trigger>
-
                             <!-- Zmiana wyglądu po kliknięciu -->
-                            <Trigger Property="IsPressed"
-                                     Value="True">
-                                <Setter TargetName="TloPrzycisku"
-                                        Property="Opacity"
-                                        Value="0.7"/>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="TloPrzycisku" Property="Opacity" Value="0.7"/>
                             </Trigger>
-
                             <!-- Podświetlenie przy obsłudze klawiaturą -->
-                            <Trigger Property="IsKeyboardFocused"
-                                     Value="True">
-                                <Setter TargetName="TloPrzycisku"
-                                        Property="Opacity"
-                                        Value="0.85"/>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="TloPrzycisku" Property="Opacity" Value="0.85"/>
                             </Trigger>
-
                             <!-- Wygląd nieaktywnego przycisku -->
-                            <Trigger Property="IsEnabled"
-                                     Value="False">
-                                <Setter TargetName="TloPrzycisku"
-                                        Property="Opacity"
-                                        Value="0.4"/>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="TloPrzycisku" Property="Opacity" Value="0.4"/>
                             </Trigger>
-
                         </ControlTemplate.Triggers>
-
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
-
         </Style>
-
     </Window.Resources>
 
     <!-- Główny układ naszego okna -->
     <Grid>
-
         <!-- Dzielimy okno na nagłówek i formularz -->
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- ============================================ -->
-        <!-- ZIELONY NAGŁÓWEK OKNA                       -->
-        <!-- ============================================ -->
-
-        <Border Grid.Row="0"
-                Background="#134E4A"
-                Padding="22,18">
-
+        <!-- ZIELONY NAGŁÓWEK OKNA -->
+        <Border Grid.Row="0" Background="#134E4A" Padding="22,18">
             <StackPanel Orientation="Horizontal">
-
-                <!-- Ikona dodawania pracownika -->
-                <TextBlock Text="&#xE8FA;"
-                           FontFamily="Segoe MDL2 Assets"
-                           FontSize="26"
-                           Foreground="White"
-                           VerticalAlignment="Center"
+                <!-- Ikona dodawania lub edycji pracownika -->
+                <TextBlock x:Name="IkonaFormularza" Text="&#xE8FA;"
+                           FontFamily="Segoe MDL2 Assets" FontSize="26"
+                           Foreground="White" VerticalAlignment="Center"
                            Margin="0,0,12,0"/>
-
                 <StackPanel>
-
-                    <!-- Tytuł formularza -->
-                    <TextBlock Text="Dodawanie pracownika"
-                               FontSize="23"
-                               FontWeight="SemiBold"
-                               Foreground="White"/>
-
-                    <!-- Krótki opis formularza -->
-                    <TextBlock
-                        Text="Wprowadź dane nowego pracownika"
-                        FontSize="13"
-                        Foreground="#B8DCD7"
-                        Margin="0,4,0,0"/>
-
+                    <!-- Nadajemy nazwę, żeby móc zmienić tytuł w trybie edycji -->
+                    <TextBlock x:Name="NaglowekFormularza" Text="Dodawanie pracownika"
+                               FontSize="23" FontWeight="SemiBold" Foreground="White"/>
+                    <!-- Opis zależny od trybu pracy formularza -->
+                    <TextBlock x:Name="OpisFormularza"
+                               Text="Wprowadź dane nowego pracownika"
+                               FontSize="13" Foreground="#B8DCD7" Margin="0,4,0,0"/>
                 </StackPanel>
-
             </StackPanel>
-
         </Border>
 
-        <!-- ============================================ -->
-        <!-- GŁÓWNA CZĘŚĆ FORMULARZA                     -->
-        <!-- ============================================ -->
-
-        <Border Grid.Row="1"
-                Background="White"
-                CornerRadius="12"
-                BorderBrush="#D5E8E5"
-                BorderThickness="1"
-                Margin="20"
-                Padding="22">
-
+        <!-- GŁÓWNA CZĘŚĆ FORMULARZA -->
+        <Border Grid.Row="1" Background="White" CornerRadius="12"
+                BorderBrush="#D5E8E5" BorderThickness="1" Margin="20" Padding="22">
             <StackPanel>
-
-                <!-- Dzielimy formularz na dwie kolumny -->
+                <!-- Dzielimy formularz na dwie kolumny i cztery wiersze -->
                 <Grid>
-
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-
-                    <!-- Cztery wiersze z polami formularza -->
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
@@ -202,208 +141,87 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <!-- ==================================== -->
-                    <!-- IMIĘ I NAZWISKO                     -->
-                    <!-- ==================================== -->
-
-                    <StackPanel Grid.Row="0"
-                                Grid.Column="0"
-                                Margin="0,0,8,15">
-
-                        <TextBlock Text="Imię *"
-                                   Style="{StaticResource OpisPola}"/>
-
+                    <!-- IMIĘ I NAZWISKO -->
+                    <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,8,15">
+                        <TextBlock Text="Imię *" Style="{StaticResource OpisPola}"/>
                         <!-- Maksymalnie 50 znaków zgodnie z bazą -->
-                        <TextBox x:Name="PoleImie"
-                                 MaxLength="50"
-                                 TabIndex="0"/>
-
+                        <TextBox x:Name="PoleImie" MaxLength="50" TabIndex="0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="0" Grid.Column="1" Margin="8,0,0,15">
+                        <TextBlock Text="Nazwisko *" Style="{StaticResource OpisPola}"/>
+                        <TextBox x:Name="PoleNazwisko" MaxLength="50" TabIndex="1"/>
                     </StackPanel>
 
-                    <StackPanel Grid.Row="0"
-                                Grid.Column="1"
-                                Margin="8,0,0,15">
-
-                        <TextBlock Text="Nazwisko *"
-                                   Style="{StaticResource OpisPola}"/>
-
-                        <TextBox x:Name="PoleNazwisko"
-                                 MaxLength="50"
-                                 TabIndex="1"/>
-
-                    </StackPanel>
-
-                    <!-- ==================================== -->
-                    <!-- DATY                               -->
-                    <!-- ==================================== -->
-
-                    <StackPanel Grid.Row="1"
-                                Grid.Column="0"
-                                Margin="0,0,8,15">
-
-                        <TextBlock
-                            Text="Data urodzenia"
-                            Style="{StaticResource OpisPola}"/>
-
+                    <!-- DATY -->
+                    <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,15">
+                        <TextBlock Text="Data urodzenia" Style="{StaticResource OpisPola}"/>
                         <!-- Data urodzenia nie jest obowiązkowa -->
-                        <DatePicker x:Name="PoleDataUrodzenia"
-                                    SelectedDateFormat="Short"
-                                    DateValidationError="Data_Blad"
-                                    TabIndex="2"/>
-
+                        <DatePicker x:Name="PoleDataUrodzenia" SelectedDateFormat="Short"
+                                    DateValidationError="Data_Blad" TabIndex="2"/>
                     </StackPanel>
-
-                    <StackPanel Grid.Row="1"
-                                Grid.Column="1"
-                                Margin="8,0,0,15">
-
-                        <TextBlock
-                            Text="Data zatrudnienia *"
-                            Style="{StaticResource OpisPola}"/>
-
+                    <StackPanel Grid.Row="1" Grid.Column="1" Margin="8,0,0,15">
+                        <TextBlock Text="Data zatrudnienia *" Style="{StaticResource OpisPola}"/>
                         <!-- Datę zatrudnienia trzeba podać -->
-                        <DatePicker x:Name="PoleDataZatrudnienia"
-                                    SelectedDateFormat="Short"
-                                    DateValidationError="Data_Blad"
-                                    TabIndex="3"/>
-
+                        <DatePicker x:Name="PoleDataZatrudnienia" SelectedDateFormat="Short"
+                                    DateValidationError="Data_Blad" TabIndex="3"/>
                     </StackPanel>
 
-                    <!-- ==================================== -->
-                    <!-- WYNAGRODZENIE I MIASTO              -->
-                    <!-- ==================================== -->
-
-                    <StackPanel Grid.Row="2"
-                                Grid.Column="0"
-                                Margin="0,0,8,15">
-
-                        <TextBlock Text="Pensja (zł)"
-                                   Style="{StaticResource OpisPola}"/>
-
+                    <!-- WYNAGRODZENIE I MIASTO -->
+                    <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,8,15">
+                        <TextBlock Text="Pensja (zł)" Style="{StaticResource OpisPola}"/>
                         <!-- Pensja jest polem opcjonalnym -->
-                        <TextBox x:Name="PolePensja"
-                                 MaxLength="20"
-                                 TabIndex="4"/>
-
+                        <TextBox x:Name="PolePensja" MaxLength="20" TabIndex="4"/>
                     </StackPanel>
-
-                    <StackPanel Grid.Row="2"
-                                Grid.Column="1"
-                                Margin="8,0,0,15">
-
-                        <TextBlock Text="Miasto"
-                                   Style="{StaticResource OpisPola}"/>
-
+                    <StackPanel Grid.Row="2" Grid.Column="1" Margin="8,0,0,15">
+                        <TextBlock Text="Miasto" Style="{StaticResource OpisPola}"/>
                         <!-- Miasto również jest opcjonalne -->
-                        <TextBox x:Name="PoleMiasto"
-                                 MaxLength="50"
-                                 TabIndex="5"/>
-
+                        <TextBox x:Name="PoleMiasto" MaxLength="50" TabIndex="5"/>
                     </StackPanel>
 
-                    <!-- ==================================== -->
-                    <!-- DZIAŁ I STANOWISKO                  -->
-                    <!-- ==================================== -->
-
-                    <StackPanel Grid.Row="3"
-                                Grid.Column="0"
-                                Margin="0,0,8,15">
-
-                        <TextBlock Text="Dział *"
-                                   Style="{StaticResource OpisPola}"/>
-
-                        <!-- Wyświetlamy nazwę działu -->
-                        <!-- Program pobiera jego identyfikator -->
-                        <ComboBox x:Name="ListaDzialow"
-                                  DisplayMemberPath="NazwaDzialu"
-                                  SelectedValuePath="IdDzialu"
-                                  IsEditable="False"
-                                  TabIndex="6"/>
-
+                    <!-- DZIAŁ I STANOWISKO -->
+                    <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,8,15">
+                        <TextBlock Text="Dział *" Style="{StaticResource OpisPola}"/>
+                        <!-- Wyświetlamy nazwę działu, ale pobieramy jego ID -->
+                        <ComboBox x:Name="ListaDzialow" DisplayMemberPath="NazwaDzialu"
+                                  SelectedValuePath="IdDzialu" IsEditable="False" TabIndex="6"/>
                     </StackPanel>
-
-                    <StackPanel Grid.Row="3"
-                                Grid.Column="1"
-                                Margin="8,0,0,15">
-
-                        <TextBlock Text="Stanowisko *"
-                                   Style="{StaticResource OpisPola}"/>
-
-                        <!-- Wyświetlamy nazwę stanowiska -->
-                        <!-- Program pobiera jego identyfikator -->
-                        <ComboBox x:Name="ListaStanowisk"
-                                  DisplayMemberPath="NazwaStanowiska"
-                                  SelectedValuePath="IdStanowiska"
-                                  IsEditable="False"
-                                  TabIndex="7"/>
-
+                    <StackPanel Grid.Row="3" Grid.Column="1" Margin="8,0,0,15">
+                        <TextBlock Text="Stanowisko *" Style="{StaticResource OpisPola}"/>
+                        <!-- Wyświetlamy nazwę stanowiska, ale pobieramy jego ID -->
+                        <ComboBox x:Name="ListaStanowisk" DisplayMemberPath="NazwaStanowiska"
+                                  SelectedValuePath="IdStanowiska" IsEditable="False" TabIndex="7"/>
                     </StackPanel>
-
                 </Grid>
 
                 <!-- Informacja o obowiązkowych polach -->
-                <TextBlock Text="* Pola obowiązkowe"
-                           FontSize="12"
-                           Foreground="#64748B"
-                           Margin="0,0,0,8"/>
-
+                <TextBlock Text="* Pola obowiązkowe" FontSize="12"
+                           Foreground="#64748B" Margin="0,0,0,8"/>
                 <!-- Tutaj wyświetlamy komunikaty o błędach -->
-                <TextBlock x:Name="KomunikatFormularza"
-                           FontSize="13"
-                           Foreground="#B91C1C"
-                           TextWrapping="Wrap"
-                           Margin="0,0,0,10"/>
-
+                <TextBlock x:Name="KomunikatFormularza" FontSize="13"
+                           Foreground="#B91C1C" TextWrapping="Wrap" Margin="0,0,0,10"/>
                 <!-- Linia oddzielająca pola od przycisków -->
-                <Separator Background="#D5E8E5"
-                           Margin="0,0,0,15"/>
+                <Separator Background="#D5E8E5" Margin="0,0,0,15"/>
 
-                <!-- ======================================== -->
-                <!-- PRZYCISKI FORMULARZA                    -->
-                <!-- ======================================== -->
-
-                <StackPanel Orientation="Horizontal"
-                            HorizontalAlignment="Right">
-
+                <!-- PRZYCISKI FORMULARZA -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <!-- Przycisk zamyka formularz bez zapisu -->
-                    <Button Content="Anuluj"
-                            Style="{StaticResource PrzyciskFormularza}"
-                            Background="#E5E7EB"
-                            Foreground="#374151"
-                            Margin="0,0,10,0"
-                            IsCancel="True"
-                            Click="PrzyciskAnuluj_Click"
-                            TabIndex="9"/>
-
-                    <!-- Przycisk zapisuje pracownika w bazie -->
-                    <Button x:Name="PrzyciskZapisz"
-                            Style="{StaticResource PrzyciskFormularza}"
-                            Click="PrzyciskZapisz_Click"
-                            IsDefault="True"
-                            TabIndex="8">
-
+                    <Button Content="Anuluj" Style="{StaticResource PrzyciskFormularza}"
+                            Background="#E5E7EB" Foreground="#374151" Margin="0,0,10,0"
+                            IsCancel="True" Click="PrzyciskAnuluj_Click" TabIndex="9"/>
+                    <!-- Przycisk dodaje pracownika lub zapisuje zmiany -->
+                    <Button x:Name="PrzyciskZapisz" Style="{StaticResource PrzyciskFormularza}"
+                            Click="PrzyciskZapisz_Click" IsDefault="True" TabIndex="8">
                         <StackPanel Orientation="Horizontal">
-
                             <!-- Ikona zapisywania -->
-                            <TextBlock Text="&#xE74E;"
-                                       FontFamily="Segoe MDL2 Assets"
-                                       FontSize="16"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,8,0"/>
-
-                            <TextBlock Text="Zapisz pracownika"
+                            <TextBlock Text="&#xE74E;" FontFamily="Segoe MDL2 Assets"
+                                       FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <!-- Zmieniamy ten napis w trybie edycji -->
+                            <TextBlock x:Name="TekstPrzyciskuZapisz" Text="Zapisz pracownika"
                                        VerticalAlignment="Center"/>
-
                         </StackPanel>
-
                     </Button>
-
                 </StackPanel>
-
             </StackPanel>
-
         </Border>
-
     </Grid>
-
 </Window>
