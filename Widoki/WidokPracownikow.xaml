@@ -162,6 +162,28 @@
 
             </Button>
 
+            <!-- Czerwony przycisk usuwa zaznaczonego pracownika -->
+            <!-- Korzystamy z dotychczasowego stylu, zmieniamy tylko kolor -->
+            <Button x:Name="PrzyciskUsun"
+                    Style="{StaticResource PrzyciskOperacji}"
+                    Background="#B91C1C"
+                    Click="PrzyciskUsun_Click">
+
+                <StackPanel Orientation="Horizontal">
+
+                    <!-- Ikona kosza dostępna w Windows -->
+                    <TextBlock Text="&#xE74D;"
+                               FontFamily="Segoe MDL2 Assets"
+                               FontSize="16"
+                               VerticalAlignment="Center"
+                               Margin="0,0,8,0"/>
+
+                    <TextBlock Text="Usuń" VerticalAlignment="Center"/>
+
+                </StackPanel>
+
+            </Button>
+
             <!-- Przycisk ponownie pobiera dane z bazy -->
             <Button x:Name="PrzyciskOdswiez"
                     Style="{StaticResource PrzyciskOperacji}"
@@ -182,8 +204,6 @@
                 </StackPanel>
 
             </Button>
-
-            <!-- W kolejnej wersji dodamy przycisk Usuń -->
 
         </StackPanel>
 

@@ -396,5 +396,98 @@ namespace MojaFirma2026.Dane
             // Using automatycznie zamyka połączenie
             // i zwalnia wykorzystane zasoby.
         }
+
+        // =============================================
+        // USUWANIE PRACOWNIKA Z BAZY DANYCH
+        // =============================================
+
+        // Metoda usuwa pracownika na podstawie jego identyfikatora.
+        // Nie usuwa historii przydziałów sprzętu.
+        public void UsunPracownika(int idPracownika)
+        {
+            // Sprawdzamy, czy istnieje choć jeden przydział sprzętu.
+            // Uwzględniamy także zakończone przydziały (DataDo).
+            string zapytanieSprawdzajace = @"
+                SELECT COUNT(*)
+                FROM dbo.PrzydzialSprzetu
+                WHERE IdPracownika = @IdPracownika;";
+
+            // Przygotowujemy polecenie DELETE.
+            // WHERE ogranicza usuwanie do jednego pracownika.
+            string zapytanieUsuwajace = @"
+                DELETE FROM dbo.Pracownicy
+                WHERE IdPracownika = @IdPracownika;";
+
+            // Tworzymy i otwieramy połączenie z SQL Server.
+            using (SqlConnection polaczenie =
+                polaczenieBazy.UtworzPolaczenie())
+            {
+                polaczenie.Open();
+
+                // Najpierw sprawdzamy powiązania pracownika.
+                using (SqlCommand polecenieSprawdzajace =
+                    new SqlCommand(zapytanieSprawdzajace, polaczenie))
+                {
+                    // Przekazujemy ID jako parametr zapytania SQL.
+                    polecenieSprawdzajace.Parameters.Add(
+                        "@IdPracownika", SqlDbType.Int)
+                        .Value = idPracownika;
+
+                    // ExecuteScalar zwraca jedną wartość: liczbę przydziałów.
+                    int liczbaPrzydzialow = Convert.ToInt32(
+                        polecenieSprawdzajace.ExecuteScalar());
+
+                    // Jeżeli istnieją przydziały, przerywamy operację.
+                    // Nie wykonujemy wtedy polecenia DELETE.
+                    if (liczbaPrzydzialow > 0)
+                    {
+                        throw new InvalidOperationException(
+                            "Nie można usunąć pracownika, ponieważ posiada " +
+                            "powiązane rekordy przydziału sprzętu.");
+                    }
+                }
+
+                // Jeżeli nie ma przydziałów, próbujemy usunąć pracownika.
+                using (SqlCommand polecenieUsuwajace =
+                    new SqlCommand(zapytanieUsuwajace, polaczenie))
+                {
+                    // Wskazujemy konkretnego pracownika do usunięcia.
+                    polecenieUsuwajace.Parameters.Add(
+                        "@IdPracownika", SqlDbType.Int)
+                        .Value = idPracownika;
+
+                    int liczbaUsunietychRekordow;
+
+                    try
+                    {
+                        // ExecuteNonQuery wykonuje DELETE i zwraca
+                        // liczbę rekordów objętych operacją.
+                        liczbaUsunietychRekordow =
+                            polecenieUsuwajace.ExecuteNonQuery();
+                    }
+                    catch (SqlException ex) when (ex.Number == 547)
+                    {
+                        // SQL Server może odrzucić DELETE ze względu
+                        // na ograniczenie integralności (np. klucz obcy).
+                        // To dodatkowa ochrona, gdy powiązanie powstanie
+                        // po wykonaniu zapytania sprawdzającego.
+                        throw new InvalidOperationException(
+                            "Nie można usunąć pracownika, ponieważ " +
+                            "operacja narusza ograniczenia bazy danych.", ex);
+                    }
+
+                    // Jeżeli rekord nie istnieje, zgłaszamy błąd.
+                    // Nie informujemy użytkownika o udanym usunięciu.
+                    if (liczbaUsunietychRekordow == 0)
+                    {
+                        throw new InvalidOperationException(
+                            "Nie znaleziono pracownika do usunięcia.");
+                    }
+                }
+            }
+
+            // Using automatycznie zwalnia zasoby i zamyka połączenie.
+        }
+
     }
 }

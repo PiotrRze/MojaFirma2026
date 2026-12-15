@@ -706,7 +706,7 @@
 
                 <!-- Informacja o wersji programu i autorze -->
                 <TextBlock
-                    Text="Wersja 0.06 | Autor: Piotr Sikora"
+                    Text="Wersja 0.08 | Autor: Piotr Sikora"
                     Foreground="White"
                     FontSize="12"
                     VerticalAlignment="Center"
