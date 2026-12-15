@@ -8,4 +8,11 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Folder Include="Dane\" />
+    <Folder Include="Interfejsy\" />
+    <Folder Include="Widoki\" />
+    <Folder Include="Style\" />
+  </ItemGroup>
+
 </Project>
