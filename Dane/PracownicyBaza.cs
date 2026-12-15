@@ -1,0 +1,280 @@
+﻿
+using System;
+using System.Collections.Generic;
+using System.Data;
+using Microsoft.Data.SqlClient;
+using MojaFirma2026.Modele;
+
+namespace MojaFirma2026.Dane
+{
+    // Klasa odpowiada za wykonywanie operacji
+    // na tabeli Pracownicy w bazie danych SQL Server.
+    public class PracownicyBaza
+    {
+        // Tworzymy obiekt klasy odpowiedzialnej
+        // za połączenie z bazą danych.
+        private readonly PolaczenieBazy polaczenieBazy =
+            new PolaczenieBazy();
+
+        // =============================================
+        // POBIERANIE PRACOWNIKÓW Z BAZY DANYCH
+        // =============================================
+
+        // Metoda pobiera wszystkich pracowników z bazy.
+        // Zwraca listę pracowników wraz z nazwami
+        // ich działów i stanowisk.
+        public List<PracownikSzczegoly> PobierzPracownikow()
+        {
+            // Tworzymy pustą listę pracowników.
+            List<PracownikSzczegoly> lista =
+                new List<PracownikSzczegoly>();
+
+            // Przygotowujemy zapytanie SQL.
+            // JOIN pozwala połączyć trzy tabele.
+            // Dzięki temu pobieramy również nazwy
+            // działów i stanowisk pracowników.
+            string zapytanie = @"
+                SELECT
+                    Pracownicy.IdPracownika,
+                    Pracownicy.Imie,
+                    Pracownicy.Nazwisko,
+                    Pracownicy.DataUrodzenia,
+                    Pracownicy.DataZatrudnienia,
+                    Pracownicy.Pensja,
+                    Pracownicy.Miasto,
+                    Pracownicy.IdDzialu,
+                    Dzialy.NazwaDzialu,
+                    Pracownicy.IdStanowiska,
+                    Stanowiska.NazwaStanowiska
+                FROM dbo.Pracownicy
+                JOIN dbo.Dzialy
+                    ON Pracownicy.IdDzialu = Dzialy.IdDzialu
+                JOIN dbo.Stanowiska
+                    ON Pracownicy.IdStanowiska =
+                       Stanowiska.IdStanowiska
+                ORDER BY Pracownicy.IdPracownika;";
+
+            // Tworzymy połączenie z bazą danych.
+            using (SqlConnection polaczenie =
+                polaczenieBazy.UtworzPolaczenie())
+            {
+                // Otwieramy połączenie z SQL Server.
+                polaczenie.Open();
+
+                // Tworzymy polecenie SQL.
+                using (SqlCommand polecenie =
+                    new SqlCommand(zapytanie, polaczenie))
+                {
+                    // Wykonujemy zapytanie SQL
+                    // i przygotowujemy czytnik wyników.
+                    using (SqlDataReader czytnik =
+                        polecenie.ExecuteReader())
+                    {
+                        // Odczytujemy kolejne rekordy pracowników.
+                        while (czytnik.Read())
+                        {
+                            // Tworzymy nowy obiekt pracownika.
+                            PracownikSzczegoly pracownik =
+                                new PracownikSzczegoly();
+
+                            // Pobieramy podstawowe dane pracownika.
+                            pracownik.IdPracownika =
+                                czytnik.GetInt32(0);
+
+                            pracownik.Imie =
+                                czytnik.GetString(1);
+
+                            pracownik.Nazwisko =
+                                czytnik.GetString(2);
+
+                            // Sprawdzamy, czy data urodzenia
+                            // nie jest pusta w bazie danych.
+                            if (czytnik.IsDBNull(3))
+                            {
+                                pracownik.DataUrodzenia = null;
+                            }
+                            else
+                            {
+                                pracownik.DataUrodzenia =
+                                    czytnik.GetDateTime(3);
+                            }
+
+                            // Pobieramy datę zatrudnienia.
+                            pracownik.DataZatrudnienia =
+                                czytnik.GetDateTime(4);
+
+                            // Sprawdzamy, czy pracownik
+                            // ma podane wynagrodzenie.
+                            if (czytnik.IsDBNull(5))
+                            {
+                                pracownik.Pensja = null;
+                            }
+                            else
+                            {
+                                pracownik.Pensja =
+                                    czytnik.GetDecimal(5);
+                            }
+
+                            // Sprawdzamy, czy podano miasto.
+                            if (czytnik.IsDBNull(6))
+                            {
+                                pracownik.Miasto = null;
+                            }
+                            else
+                            {
+                                pracownik.Miasto =
+                                    czytnik.GetString(6);
+                            }
+
+                            // Pobieramy identyfikator i nazwę działu.
+                            pracownik.IdDzialu =
+                                czytnik.GetInt32(7);
+
+                            pracownik.NazwaDzialu =
+                                czytnik.GetString(8);
+
+                            // Pobieramy identyfikator
+                            // i nazwę stanowiska.
+                            pracownik.IdStanowiska =
+                                czytnik.GetInt32(9);
+
+                            pracownik.NazwaStanowiska =
+                                czytnik.GetString(10);
+
+                            // Dodajemy pracownika do listy.
+                            lista.Add(pracownik);
+                        }
+                    }
+                }
+            }
+
+            // Zwracamy listę wszystkich pobranych pracowników.
+            return lista;
+        }
+
+        // =============================================
+        // DODAWANIE NOWEGO PRACOWNIKA
+        // =============================================
+
+        // Metoda dodaje nowego pracownika do bazy danych.
+        // Przyjmuje obiekt klasy Pracownik, który zawiera
+        // dane wprowadzone przez użytkownika w formularzu.
+        public void DodajPracownika(Pracownik pracownik)
+        {
+            // Przygotowujemy zapytanie INSERT.
+            // Nie podajemy IdPracownika, ponieważ SQL Server
+            // automatycznie nadaje identyfikator.
+            string zapytanie = @"
+                INSERT INTO dbo.Pracownicy
+                (
+                    Imie,
+                    Nazwisko,
+                    DataUrodzenia,
+                    DataZatrudnienia,
+                    Pensja,
+                    Miasto,
+                    IdDzialu,
+                    IdStanowiska
+                )
+                VALUES
+                (
+                    @Imie,
+                    @Nazwisko,
+                    @DataUrodzenia,
+                    @DataZatrudnienia,
+                    @Pensja,
+                    @Miasto,
+                    @IdDzialu,
+                    @IdStanowiska
+                );";
+
+            // Tworzymy połączenie z bazą danych.
+            using (SqlConnection polaczenie =
+                polaczenieBazy.UtworzPolaczenie())
+            {
+                // Otwieramy połączenie z SQL Server.
+                polaczenie.Open();
+
+                // Tworzymy polecenie SQL.
+                using (SqlCommand polecenie =
+                    new SqlCommand(zapytanie, polaczenie))
+                {
+                    // Dodajemy parametry zapytania SQL.
+                    // Dzięki parametrom nie musimy wpisywać
+                    // danych użytkownika bezpośrednio do zapytania.
+                    // Chroni nas to również przed SQL Injection.
+
+                    // Przekazujemy imię pracownika.
+                    // Maksymalna długość wynosi 50 znaków
+                    // dla zwykłego tekstu używanego w formularzu.
+                    polecenie.Parameters.Add(
+                        "@Imie", SqlDbType.NVarChar, 50)
+                        .Value = pracownik.Imie;
+
+                    // Przekazujemy nazwisko pracownika.
+                    polecenie.Parameters.Add(
+                        "@Nazwisko", SqlDbType.NVarChar, 50)
+                        .Value = pracownik.Nazwisko;
+
+                    // Data urodzenia nie jest obowiązkowa.
+                    // Jeżeli jej nie podano, zapisujemy NULL.
+                    polecenie.Parameters.Add(
+                        "@DataUrodzenia", SqlDbType.Date)
+                        .Value =
+                        (object?)pracownik.DataUrodzenia
+                        ?? DBNull.Value;
+
+                    // Przekazujemy obowiązkową datę zatrudnienia.
+                    polecenie.Parameters.Add(
+                        "@DataZatrudnienia", SqlDbType.Date)
+                        .Value = pracownik.DataZatrudnienia;
+
+                    // Tworzymy parametr wynagrodzenia.
+                    // W bazie pensja posiada typ decimal(10,2).
+                    SqlParameter parametrPensji =
+                        polecenie.Parameters.Add(
+                            "@Pensja", SqlDbType.Decimal);
+
+                    // Ustawiamy maksymalnie 10 cyfr.
+                    parametrPensji.Precision = 10;
+
+                    // Ustawiamy dwa miejsca po przecinku.
+                    parametrPensji.Scale = 2;
+
+                    // Jeżeli nie podano pensji, zapisujemy NULL.
+                    parametrPensji.Value =
+                        (object?)pracownik.Pensja
+                        ?? DBNull.Value;
+
+                    // Miasto również nie jest obowiązkowe.
+                    // Jeżeli nie zostało podane,
+                    // zapisujemy w bazie wartość NULL.
+                    polecenie.Parameters.Add(
+                        "@Miasto", SqlDbType.NVarChar, 50)
+                        .Value =
+                        string.IsNullOrWhiteSpace(pracownik.Miasto)
+                        ? DBNull.Value
+                        : (object)pracownik.Miasto;
+
+                    // Przekazujemy identyfikator wybranego działu.
+                    polecenie.Parameters.Add(
+                        "@IdDzialu", SqlDbType.Int)
+                        .Value = pracownik.IdDzialu;
+
+                    // Przekazujemy identyfikator stanowiska.
+                    polecenie.Parameters.Add(
+                        "@IdStanowiska", SqlDbType.Int)
+                        .Value = pracownik.IdStanowiska;
+
+                    // Wykonujemy polecenie INSERT.
+                    // ExecuteNonQuery stosujemy do zapytań,
+                    // które nie zwracają tabeli wyników.
+                    polecenie.ExecuteNonQuery();
+                }
+            }
+
+            // Po zakończeniu działania metody połączenie
+            // zostaje automatycznie zamknięte dzięki using.
+        }
+    }
+}

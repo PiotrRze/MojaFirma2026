@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
@@ -491,6 +490,9 @@ namespace MojaFirma2026
             // Ukrywamy obszar pozostałych modułów.
             ObszarModulu.Visibility = Visibility.Collapsed;
 
+            // Ukrywamy moduł ewidencji pracowników.
+            ModulPracownikow.Visibility = Visibility.Collapsed;
+
             // Ponownie sprawdzamy połączenie z bazą danych.
             if (SprawdzStanPolaczenia())
             {
@@ -506,22 +508,41 @@ namespace MojaFirma2026
         }
 
         // Metoda odpowiada za wyświetlenie wybranego modułu.
+        // Przyjmuje nazwę modułu oraz kliknięty przycisk.
         private void PokazModul(string nazwaModulu, Button przycisk)
         {
             // Ukrywamy pulpit główny.
             PulpitGlowny.Visibility = Visibility.Collapsed;
 
-            // Pokazujemy obszar wybranego modułu.
-            ObszarModulu.Visibility = Visibility.Visible;
+            // Ukrywamy pozostałe moduły przed pokazaniem nowego.
+            ObszarModulu.Visibility = Visibility.Collapsed;
+            ModulPracownikow.Visibility = Visibility.Collapsed;
 
-            // Ustawiamy nagłówek zgodnie z nazwą przycisku.
-            NaglowekModulu.Text = nazwaModulu;
+            // Sprawdzamy, czy użytkownik wybrał moduł pracowników.
+            if (nazwaModulu == "Pracownicy")
+            {
+                // Pokazujemy widok ewidencji pracowników.
+                ModulPracownikow.Visibility = Visibility.Visible;
 
-            // Pobieramy ikonę z właściwości Tag przycisku.
-            IkonaModulu.Text = przycisk.Tag?.ToString() ?? "";
+                // Pobieramy aktualnych pracowników z SQL Server.
+                // Dane zostaną wyświetlone w tabeli.
+                ModulPracownikow.WczytajPracownikow();
+            }
+            else
+            {
+                // Pokazujemy obszar pozostałych modułów.
+                // Na razie pozostałe moduły są w przygotowaniu.
+                ObszarModulu.Visibility = Visibility.Visible;
 
-            // Pobieramy opis wybranego modułu.
-            OpisModulu.Text = PobierzOpisModulu(nazwaModulu);
+                // Ustawiamy nagłówek zgodnie z nazwą przycisku.
+                NaglowekModulu.Text = nazwaModulu;
+
+                // Pobieramy ikonę z właściwości Tag przycisku.
+                IkonaModulu.Text = przycisk.Tag?.ToString() ?? "";
+
+                // Pobieramy opis wybranego modułu.
+                OpisModulu.Text = PobierzOpisModulu(nazwaModulu);
+            }
         }
 
         // Metoda zwraca krótki opis wybranego modułu programu.

@@ -1,6 +1,7 @@
 ﻿<Window x:Class="MojaFirma2026.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:widoki="clr-namespace:MojaFirma2026.Widoki"
         Title="MojaFirma2026"
         Height="620"
         Width="1200"
@@ -671,6 +672,18 @@
         </Grid>
 
         <!-- ============================================ -->
+        <!-- MODUŁ EWIDENCJI PRACOWNIKÓW                  -->
+        <!-- ============================================ -->
+
+        <!-- Wyświetlamy osobny widok pracowników z folderu Widoki. -->
+        <!-- Na początku jest ukryty, ponieważ pokazujemy pulpit. -->
+        <widoki:WidokPracownikow
+            x:Name="ModulPracownikow"
+            Grid.Row="0"
+            Grid.Column="1"
+            Visibility="Collapsed"/>
+
+        <!-- ============================================ -->
         <!-- DOLNY PASEK INFORMACYJNY                     -->
         <!-- ============================================ -->
 
@@ -693,7 +706,7 @@
 
                 <!-- Informacja o wersji programu i autorze -->
                 <TextBlock
-                    Text="Wersja 0.05 | Autor: Piotr Sikora"
+                    Text="Wersja 0.06 | Autor: Piotr Sikora"
                     Foreground="White"
                     FontSize="12"
                     VerticalAlignment="Center"

@@ -1,0 +1,319 @@
+﻿<UserControl x:Class="MojaFirma2026.Widoki.WidokPracownikow"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="#EAF5F4"
+             FontFamily="Segoe UI"
+             Language="pl-PL">
+
+    <!-- Wspólne style elementów modułu pracowników -->
+    <UserControl.Resources>
+
+        <!-- Styl przycisków znajdujących się nad tabelą -->
+        <Style x:Key="PrzyciskOperacji" TargetType="Button">
+
+            <!-- Ustawiamy kolor i rozmiar przycisku -->
+            <Setter Property="Background" Value="#0F766E"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+
+            <!-- Tworzymy własny wygląd przycisku -->
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+
+                        <!-- Tło przycisku z zaokrąglonymi rogami -->
+                        <Border x:Name="TloPrzycisku"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}"
+                                CornerRadius="7">
+
+                            <!-- Wyświetlamy zawartość przycisku -->
+                            <ContentPresenter
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"/>
+
+                        </Border>
+
+                        <!-- Zmieniamy wygląd przycisku po najechaniu -->
+                        <ControlTemplate.Triggers>
+
+                            <Trigger Property="IsMouseOver"
+                                     Value="True">
+
+                                <Setter TargetName="TloPrzycisku"
+                                        Property="Opacity"
+                                        Value="0.85"/>
+
+                            </Trigger>
+
+                            <!-- Podświetlamy przycisk po kliknięciu -->
+                            <Trigger Property="IsPressed"
+                                     Value="True">
+
+                                <Setter TargetName="TloPrzycisku"
+                                        Property="Opacity"
+                                        Value="0.7"/>
+
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+
+        </Style>
+
+        <!-- Styl nagłówków kolumn naszej tabeli -->
+        <Style x:Key="NaglowekTabeliPracownikow"
+               TargetType="DataGridColumnHeader">
+
+            <Setter Property="Background" Value="#DCEFEB"/>
+            <Setter Property="Foreground" Value="#134E4A"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="BorderThickness" Value="0"/>
+
+        </Style>
+
+    </UserControl.Resources>
+
+    <!-- Główny układ modułu pracowników -->
+    <Grid Margin="25">
+
+        <!-- Dzielimy widok na cztery części -->
+        <Grid.RowDefinitions>
+
+            <!-- Nagłówek modułu -->
+            <RowDefinition Height="Auto"/>
+
+            <!-- Przyciski nad tabelą -->
+            <RowDefinition Height="Auto"/>
+
+            <!-- Tabela zajmuje pozostałe wolne miejsce -->
+            <RowDefinition Height="*"/>
+
+            <!-- Informacja o liczbie pracowników -->
+            <RowDefinition Height="Auto"/>
+
+        </Grid.RowDefinitions>
+
+        <!-- ============================================ -->
+        <!-- NAGŁÓWEK MODUŁU                             -->
+        <!-- ============================================ -->
+
+        <StackPanel Grid.Row="0"
+                    Margin="0,0,0,20">
+
+            <!-- Nazwa aktualnego modułu -->
+            <TextBlock Text="Pracownicy"
+                       FontSize="30"
+                       FontWeight="SemiBold"
+                       Foreground="#1F2937"/>
+
+            <!-- Krótki opis modułu -->
+            <TextBlock
+                Text="Ewidencja pracowników przedsiębiorstwa"
+                FontSize="15"
+                Foreground="#64748B"
+                Margin="0,5,0,0"/>
+
+        </StackPanel>
+
+        <!-- ============================================ -->
+        <!-- PRZYCISKI OBSŁUGUJĄCE TABELĘ                 -->
+        <!-- ============================================ -->
+
+        <StackPanel Grid.Row="1"
+                    Orientation="Horizontal"
+                    Margin="0,0,0,15">
+
+            <!-- Przycisk otwiera okno dodawania pracownika -->
+            <Button x:Name="PrzyciskDodaj"
+                    Style="{StaticResource PrzyciskOperacji}"
+                    Click="PrzyciskDodaj_Click">
+
+                <StackPanel Orientation="Horizontal">
+
+                    <!-- Ikona dodawania dostępna w Windows -->
+                    <TextBlock Text="&#xE710;"
+                               FontFamily="Segoe MDL2 Assets"
+                               FontSize="16"
+                               VerticalAlignment="Center"
+                               Margin="0,0,8,0"/>
+
+                    <!-- Tekst wyświetlany na przycisku -->
+                    <TextBlock Text="Dodaj"
+                               VerticalAlignment="Center"/>
+
+                </StackPanel>
+
+            </Button>
+
+            <!-- Przycisk ponownie pobiera dane z bazy -->
+            <Button x:Name="PrzyciskOdswiez"
+                    Style="{StaticResource PrzyciskOperacji}"
+                    Click="PrzyciskOdswiez_Click">
+
+                <StackPanel Orientation="Horizontal">
+
+                    <!-- Ikona odświeżania dostępna w Windows -->
+                    <TextBlock Text="&#xE72C;"
+                               FontFamily="Segoe MDL2 Assets"
+                               FontSize="16"
+                               VerticalAlignment="Center"
+                               Margin="0,0,8,0"/>
+
+                    <!-- Tekst wyświetlany na przycisku -->
+                    <TextBlock Text="Odśwież"
+                               VerticalAlignment="Center"/>
+
+                </StackPanel>
+
+            </Button>
+
+            <!-- W kolejnych wersjach dodamy tutaj -->
+            <!-- przyciski Edytuj oraz Usuń -->
+
+        </StackPanel>
+
+        <!-- ============================================ -->
+        <!-- TABELA PRACOWNIKÓW                          -->
+        <!-- ============================================ -->
+
+        <!-- Biały panel z zaokrąglonymi rogami -->
+        <Border Grid.Row="2"
+                Background="White"
+                CornerRadius="12"
+                Padding="12"
+                BorderBrush="#D5E8E5"
+                BorderThickness="1">
+
+            <!-- Delikatny cień pod tabelą -->
+            <Border.Effect>
+
+                <DropShadowEffect Color="#134E4A"
+                                  BlurRadius="10"
+                                  ShadowDepth="2"
+                                  Opacity="0.08"/>
+
+            </Border.Effect>
+
+            <!-- DataGrid wyświetla pracowników pobranych z bazy -->
+            <!-- Tabela służy wyłącznie do odczytu -->
+            <!-- Dane zmieniamy za pomocą osobnych formularzy -->
+            <DataGrid x:Name="TabelaPracownikow"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      CanUserAddRows="False"
+                      CanUserDeleteRows="False"
+                      CanUserResizeRows="False"
+                      CanUserResizeColumns="True"
+                      CanUserReorderColumns="False"
+                      CanUserSortColumns="True"
+                      SelectionMode="Single"
+                      SelectionUnit="FullRow"
+                      HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal"
+                      HorizontalGridLinesBrush="#E3EEEC"
+                      Background="White"
+                      RowBackground="White"
+                      AlternatingRowBackground="#F5F9F8"
+                      AlternationCount="2"
+                      BorderThickness="0"
+                      RowHeight="34"
+                      FontSize="13"
+                      Foreground="#1F2937"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Auto"
+                      ColumnHeaderStyle="{StaticResource NaglowekTabeliPracownikow}">
+
+                <!-- Samodzielnie określamy kolumny tabeli -->
+                <!-- Binding wskazuje właściwość klasy pracownika -->
+                <DataGrid.Columns>
+
+                    <!-- Identyfikator pracownika -->
+                    <DataGridTextColumn
+                        Header="ID"
+                        Binding="{Binding IdPracownika}"
+                        Width="50"/>
+
+                    <!-- Imię pracownika -->
+                    <DataGridTextColumn
+                        Header="Imię"
+                        Binding="{Binding Imie}"
+                        Width="100"/>
+
+                    <!-- Nazwisko pracownika -->
+                    <DataGridTextColumn
+                        Header="Nazwisko"
+                        Binding="{Binding Nazwisko}"
+                        Width="125"/>
+
+                    <!-- Data urodzenia pracownika -->
+                    <!-- StringFormat określa sposób wyświetlania daty -->
+                    <DataGridTextColumn
+                        Header="Data urodzenia"
+                        Binding="{Binding DataUrodzenia, StringFormat=dd.MM.yyyy}"
+                        Width="115"/>
+
+                    <!-- Data rozpoczęcia pracy -->
+                    <DataGridTextColumn
+                        Header="Data zatrudnienia"
+                        Binding="{Binding DataZatrudnienia, StringFormat=dd.MM.yyyy}"
+                        Width="135"/>
+
+                    <!-- Wynagrodzenie pracownika -->
+                    <!-- N2 oznacza dwa miejsca po przecinku -->
+                    <DataGridTextColumn
+                        Header="Pensja (zł)"
+                        Binding="{Binding Pensja, StringFormat=N2}"
+                        Width="110"/>
+
+                    <!-- Miasto zamieszkania pracownika -->
+                    <DataGridTextColumn
+                        Header="Miasto"
+                        Binding="{Binding Miasto}"
+                        Width="140"/>
+
+                    <!-- Wyświetlamy nazwę działu zamiast ID -->
+                    <DataGridTextColumn
+                        Header="Dział"
+                        Binding="{Binding NazwaDzialu}"
+                        Width="130"/>
+
+                    <!-- Wyświetlamy nazwę stanowiska zamiast ID -->
+                    <DataGridTextColumn
+                        Header="Stanowisko"
+                        Binding="{Binding NazwaStanowiska}"
+                        Width="170"/>
+
+                </DataGrid.Columns>
+
+            </DataGrid>
+
+        </Border>
+
+        <!-- ============================================ -->
+        <!-- INFORMACJA POD TABELĄ                        -->
+        <!-- ============================================ -->
+
+        <!-- Wyświetlamy liczbę pobranych pracowników -->
+        <TextBlock x:Name="InformacjaPracownikow"
+                   Grid.Row="3"
+                   Text="Oczekiwanie na dane"
+                   FontSize="13"
+                   Foreground="#64748B"
+                   TextWrapping="Wrap"
+                   Margin="5,12,0,0"/>
+
+    </Grid>
+
+</UserControl>
