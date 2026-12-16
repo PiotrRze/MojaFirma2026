@@ -1,0 +1,212 @@
+﻿<UserControl x:Class="MojaFirma2026.Widoki.WidokStanowisk"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="#EAF5F4"
+             FontFamily="Segoe UI"
+             Language="pl-PL">
+
+    <UserControl.Resources>
+        <!-- Wspólny wygląd kafelków ze statystykami. -->
+        <Style x:Key="KafelekStatystyki" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="BorderBrush" Value="#D5E8E5"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="18"/>
+        </Style>
+
+        <!-- Styl przycisków zgodny z modułem pracowników. -->
+        <Style x:Key="PrzyciskOperacji" TargetType="Button">
+            <Setter Property="Background" Value="#0F766E"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <!-- Zaokrąglone tło i zawartość przycisku. -->
+                        <Border x:Name="TloPrzycisku"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}"
+                                CornerRadius="7">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <!-- Zmiana wyglądu po najechaniu i kliknięciu. -->
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TloPrzycisku" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="TloPrzycisku" Property="Opacity" Value="0.7"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="TloPrzycisku" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="TloPrzycisku" Property="BorderBrush" Value="#134E4A"/>
+                                <Setter TargetName="TloPrzycisku" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Styl nagłówków tabeli stanowisk. -->
+        <Style x:Key="NaglowekTabeliStanowisk" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#DCEFEB"/>
+            <Setter Property="Foreground" Value="#134E4A"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- Główny układ modułu stanowisk. -->
+    <Grid Margin="25">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <!-- Nagłówek -->
+            <RowDefinition Height="Auto"/>
+            <!-- Statystyki -->
+            <RowDefinition Height="Auto"/>
+            <!-- Przyciski -->
+            <RowDefinition Height="*"/>
+            <!-- Tabela -->
+            <RowDefinition Height="Auto"/>
+            <!-- Informacja o danych -->
+        </Grid.RowDefinitions>
+
+        <!-- Nagłówek modułu. -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,20">
+            <TextBlock Text="Stanowiska" FontSize="30"
+                       FontWeight="SemiBold" Foreground="#1F2937"/>
+            <TextBlock Text="Ewidencja stanowisk pracy w przedsiębiorstwie"
+                       FontSize="15" Foreground="#64748B" Margin="0,5,0,0"
+                       TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <!-- Dwa kafelki ze statystykami pobranymi z bazy. -->
+        <Grid Grid.Row="1" Margin="0,0,0,20">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Style="{StaticResource KafelekStatystyki}"
+                    Margin="0,0,8,0">
+                <StackPanel>
+                    <TextBlock Text="&#xE821;" FontFamily="Segoe MDL2 Assets"
+                               FontSize="22" Foreground="#0F766E"/>
+                    <!-- Liczba stanowisk zostanie uzupełniona w kodzie C#. -->
+                    <TextBlock x:Name="LiczbaStanowisk" Text="—" FontSize="28"
+                               FontWeight="SemiBold" Foreground="#1F2937" Margin="0,5,0,0"/>
+                    <TextBlock Text="Liczba stanowisk" FontSize="13"
+                               Foreground="#64748B" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Style="{StaticResource KafelekStatystyki}"
+                    Margin="8,0,0,0">
+                <StackPanel>
+                    <TextBlock Text="&#xE716;" FontFamily="Segoe MDL2 Assets"
+                               FontSize="22" Foreground="#0F766E"/>
+                    <!-- Łączna liczba pracowników na wszystkich stanowiskach. -->
+                    <TextBlock x:Name="LacznaLiczbaPracownikow" Text="—" FontSize="28"
+                               FontWeight="SemiBold" Foreground="#1F2937" Margin="0,5,0,0"/>
+                    <TextBlock Text="Liczba pracowników" FontSize="13"
+                               Foreground="#64748B" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Przyciski dodawania, edycji, usuwania i odświeżania stanowisk. -->
+        <WrapPanel Grid.Row="2" Margin="0,0,0,15">
+            <!-- Otwieramy formularz dodawania nowego stanowiska. -->
+            <Button x:Name="PrzyciskDodaj" Style="{StaticResource PrzyciskOperacji}"
+                    Click="PrzyciskDodaj_Click">
+                <StackPanel Orientation="Horizontal">
+                    <!-- Ikona plusa z czcionki systemowej Windows. -->
+                    <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets"
+                               FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Text="Dodaj" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+
+            <!-- Otwieramy formularz edycji zaznaczonego stanowiska. -->
+            <Button x:Name="PrzyciskEdytuj" Style="{StaticResource PrzyciskOperacji}"
+                    Click="PrzyciskEdytuj_Click">
+                <StackPanel Orientation="Horizontal">
+                    <!-- Ikona ołówka z czcionki systemowej Windows. -->
+                    <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets"
+                               FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Text="Edytuj" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+
+            <!-- Czerwony przycisk oznacza operację usuwania danych. -->
+            <Button x:Name="PrzyciskUsun" Style="{StaticResource PrzyciskOperacji}"
+                    Background="#B91C1C" Click="PrzyciskUsun_Click">
+                <StackPanel Orientation="Horizontal">
+                    <!-- Ikona kosza z czcionki systemowej Windows. -->
+                    <TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets"
+                               FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Text="Usuń" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+
+            <Button x:Name="PrzyciskOdswiez" Style="{StaticResource PrzyciskOperacji}"
+                    Click="PrzyciskOdswiez_Click">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets"
+                               FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Text="Odśwież" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+        </WrapPanel>
+
+        <!-- Tabela wyświetla wszystkie stanowiska, również te bez pracowników. -->
+        <Border Grid.Row="3" Background="White" CornerRadius="12"
+                Padding="12" BorderBrush="#D5E8E5" BorderThickness="1">
+            <Border.Effect>
+                <DropShadowEffect Color="#134E4A" BlurRadius="10"
+                                  ShadowDepth="2" Opacity="0.08"/>
+            </Border.Effect>
+            <DataGrid x:Name="TabelaStanowisk"
+                      AutoGenerateColumns="False" IsReadOnly="True"
+                      CanUserAddRows="False" CanUserDeleteRows="False"
+                      CanUserResizeRows="False" CanUserResizeColumns="True"
+                      CanUserReorderColumns="False" CanUserSortColumns="True"
+                      SelectionMode="Single" SelectionUnit="FullRow"
+                      HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                      HorizontalGridLinesBrush="#E3EEEC"
+                      Background="White" RowBackground="White"
+                      AlternatingRowBackground="#F5F9F8" AlternationCount="2"
+                      BorderThickness="0" RowHeight="34" FontSize="13"
+                      Foreground="#1F2937" HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Auto"
+                      ColumnHeaderStyle="{StaticResource NaglowekTabeliStanowisk}">
+                <DataGrid.Columns>
+                    <!-- Binding wskazuje właściwości klasy StanowiskoSzczegoly. -->
+                    <DataGridTextColumn Header="ID" Binding="{Binding IdStanowiska}" Width="70"/>
+                    <DataGridTextColumn Header="Nazwa stanowiska" Binding="{Binding NazwaStanowiska}"
+                                        Width="2*" MinWidth="160"/>
+                    <!-- Liczba pracowników pochodzi z zapytania COUNT. -->
+                    <DataGridTextColumn Header="Liczba pracowników"
+                                        Binding="{Binding LiczbaPracownikow}"
+                                        Width="*" MinWidth="165"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+
+        <!-- Komunikat pod tabelą: liczba stanowisk lub informacja o błędzie. -->
+        <TextBlock x:Name="InformacjaStanowisk" Grid.Row="4"
+                   Text="Oczekiwanie na dane" FontSize="13"
+                   Foreground="#64748B" TextWrapping="Wrap" Margin="5,12,0,0"/>
+    </Grid>
+</UserControl>

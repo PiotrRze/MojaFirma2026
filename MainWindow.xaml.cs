@@ -496,6 +496,9 @@ namespace MojaFirma2026
             // Ukrywamy również moduł ewidencji działów.
             ModulDzialow.Visibility = Visibility.Collapsed;
 
+            // Ukrywamy również moduł ewidencji stanowisk.
+            ModulStanowisk.Visibility = Visibility.Collapsed;
+
             // Ponownie sprawdzamy połączenie z bazą danych.
             if (SprawdzStanPolaczenia())
             {
@@ -521,6 +524,7 @@ namespace MojaFirma2026
             ObszarModulu.Visibility = Visibility.Collapsed;
             ModulPracownikow.Visibility = Visibility.Collapsed;
             ModulDzialow.Visibility = Visibility.Collapsed;
+            ModulStanowisk.Visibility = Visibility.Collapsed;
 
             // Sprawdzamy, czy użytkownik wybrał moduł pracowników.
             if (nazwaModulu == "Pracownicy")
@@ -540,6 +544,15 @@ namespace MojaFirma2026
 
                 // Pobieramy aktualne działy i liczbę ich pracowników.
                 ModulDzialow.WczytajDzialy();
+            }
+            // Sprawdzamy, czy użytkownik wybrał moduł stanowisk.
+            else if (nazwaModulu == "Stanowiska")
+            {
+                // Pokazujemy widok ewidencji stanowisk.
+                ModulStanowisk.Visibility = Visibility.Visible;
+
+                // Pobieramy aktualne stanowiska i liczbę ich pracowników.
+                ModulStanowisk.WczytajStanowiska();
             }
             else
             {
