@@ -20,6 +20,11 @@ namespace MojaFirma2026.Widoki
         private readonly PrzydzialySprzetuBaza przydzialyBaza =
             new PrzydzialySprzetuBaza();
 
+        // Pełna lista pracowników pobrana raz przy otwarciu okna.
+        // Filtrowanie zmienia tylko listę widoczną w formularzu.
+        private List<PracownikSzczegoly> wszyscyPracownicy = new List<PracownikSzczegoly>();
+        private bool listyWczytane;
+
         // Zapamiętujemy błąd ręcznego wpisania daty.
         private bool blednaData;
 
@@ -28,6 +33,9 @@ namespace MojaFirma2026.Widoki
         {
             // Wczytujemy kontrolki z pliku XAML.
             InitializeComponent();
+
+            // Dodatkowe pole wyszukiwania nie może wypchnąć przycisków poza ekran.
+            MaxHeight = SystemParameters.WorkArea.Height;
 
             // Domyślnie proponujemy aktualną datę wydania.
             // Użytkownik może wybrać wcześniejszą datę.
@@ -45,6 +53,8 @@ namespace MojaFirma2026.Widoki
         private void WczytajListy()
         {
             // Do czasu poprawnego odczytu blokujemy możliwość wydania.
+            listyWczytane = false;
+            wszyscyPracownicy.Clear();
             PrzyciskZapisz.IsEnabled = false;
             KomunikatFormularza.Text = "";
             InformacjaSprzetu.Text = "";
@@ -55,10 +65,12 @@ namespace MojaFirma2026.Widoki
             {
                 // Pobieramy pracowników i sortujemy według nazwiska,
                 // imienia oraz identyfikatora (gdy nazwiska się powtarzają).
-                List<PracownikSzczegoly> pracownicy = pracownicyBaza
+                StringComparer polskiAlfabet = StringComparer.Create(
+                    CultureInfo.GetCultureInfo("pl-PL"), true);
+                wszyscyPracownicy = pracownicyBaza
                     .PobierzPracownikow()
-                    .OrderBy(p => p.Nazwisko)
-                    .ThenBy(p => p.Imie)
+                    .OrderBy(p => p.Nazwisko, polskiAlfabet)
+                    .ThenBy(p => p.Imie, polskiAlfabet)
                     .ThenBy(p => p.IdPracownika)
                     .ToList();
 
@@ -74,7 +86,8 @@ namespace MojaFirma2026.Widoki
                 }
 
                 // Przekazujemy obiekty do kontrolek ComboBox.
-                ListaPracownikow.ItemsSource = pracownicy;
+                listyWczytane = true;
+                FiltrujPracownikow();
                 ListaSprzetu.ItemsSource = dostepnySprzet;
                 InformacjaSprzetu.Text = "Liczba dostępnych urządzeń: " + dostepnySprzet.Count;
 
@@ -83,7 +96,7 @@ namespace MojaFirma2026.Widoki
                 ListaPracownikow.SelectedIndex = -1;
                 ListaSprzetu.SelectedIndex = -1;
 
-                if (pracownicy.Count == 0)
+                if (wszyscyPracownicy.Count == 0)
                 {
                     KomunikatFormularza.Text = "Brak pracowników w bazie danych.";
                 }
@@ -100,14 +113,67 @@ namespace MojaFirma2026.Widoki
             catch (Exception ex)
             {
                 // W razie błędu nie pozwalamy zapisać niekompletnych danych.
+                listyWczytane = false;
+                PrzyciskZapisz.IsEnabled = false;
                 KomunikatFormularza.Text = "Nie udało się pobrać danych.\n" + ex.Message;
             }
         }
 
-        // Ustawiamy fokus na liście pracowników po otwarciu okna.
+        // =============================================
+        // WYSZUKIWANIE PRACOWNIKÓW
+        // =============================================
+
+        // Zdarzenie wykonuje się po każdej zmianie tekstu.
+        private void PoleSzukajPracownika_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            // WPF może wywołać zdarzenie podczas tworzenia kontrolek.
+            // Czekamy więc na poprawne pobranie danych.
+            if (!listyWczytane)
+            {
+                return;
+            }
+
+            FiltrujPracownikow();
+        }
+
+        private void FiltrujPracownikow()
+        {
+            string szukanaFraza = PoleSzukajPracownika.Text.Trim();
+            CompareInfo porownanie = CultureInfo.GetCultureInfo("pl-PL").CompareInfo;
+            PracownikSzczegoly? wybrany = ListaPracownikow.SelectedItem as PracownikSzczegoly;
+            List<PracownikSzczegoly> wyniki = new List<PracownikSzczegoly>();
+
+            // Zachowujemy kolejność alfabetyczną pełnej listy.
+            foreach (PracownikSzczegoly pracownik in wszyscyPracownicy)
+            {
+                string imieNazwisko = pracownik.Imie + " " + pracownik.Nazwisko;
+                string nazwiskoImie = pracownik.Nazwisko + " " + pracownik.Imie;
+
+                // ID porównujemy dokładnie, a nazwę wyszukujemy fragmentami.
+                // Nie rozróżniamy wielkich i małych liter.
+                if (szukanaFraza.Length == 0 ||
+                    pracownik.IdPracownika.ToString() == szukanaFraza ||
+                    porownanie.IndexOf(imieNazwisko, szukanaFraza, CompareOptions.IgnoreCase) >= 0 ||
+                    porownanie.IndexOf(nazwiskoImie, szukanaFraza, CompareOptions.IgnoreCase) >= 0)
+                {
+                    wyniki.Add(pracownik);
+                }
+            }
+
+            ListaPracownikow.ItemsSource = wyniki;
+
+            // Zachowujemy świadomie wybraną osobę tylko wtedy, gdy nadal pasuje.
+            // Nie wybieramy automatycznie pierwszego wyniku.
+            ListaPracownikow.SelectedItem = wybrany != null && wyniki.Contains(wybrany)
+                ? wybrany : null;
+            InformacjaPracownikow.Text = "Wyświetlono: " + wyniki.Count +
+                " z " + wszyscyPracownicy.Count + " pracowników.";
+        }
+
+        // Po otwarciu okna można od razu rozpocząć wpisywanie nazwiska.
         private void OknoWydawaniaSprzetu_Loaded(object sender, RoutedEventArgs e)
         {
-            ListaPracownikow.Focus();
+            PoleSzukajPracownika.Focus();
         }
 
         // Obsługa niepoprawnej daty w kontrolce DatePicker.

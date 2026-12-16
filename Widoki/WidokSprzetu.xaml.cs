@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Windows.Data;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -17,11 +18,21 @@ namespace MojaFirma2026.Widoki
         // Obiekt warstwy danych odpowiada za komunikację z SQL Server.
         private readonly SprzetBaza sprzetBaza = new SprzetBaza();
 
+        // Pełna lista sprzętu pozostaje niezależna od wybranych filtrów.
+        private List<SprzetSzczegoly> listaSprzetu = new List<SprzetSzczegoly>();
+        private ListCollectionView? widokSprzetu;
+
+        // Pomijamy zdarzenia podczas inicjalizacji i zmiany listy typów.
+        private bool czyWczytywanie = true;
+        private readonly CultureInfo kultura = CultureInfo.GetCultureInfo("pl-PL");
+        private int liczbaBrakowWartosci = 0;
+
         // Konstruktor tworzy kontrolki z pliku XAML.
         // Dane pobierzemy dopiero po wejściu do modułu.
         public WidokSprzetu()
         {
             InitializeComponent();
+            czyWczytywanie = false;
         }
 
         // =============================================
@@ -35,13 +46,12 @@ namespace MojaFirma2026.Widoki
             try
             {
                 // Pobieramy urządzenia wraz z ich statusami.
-                List<SprzetSzczegoly> listaSprzetu =
-                    sprzetBaza.PobierzSprzet();
+                listaSprzetu = sprzetBaza.PobierzSprzet();
 
                 // Przygotowujemy zmienne do obliczenia statystyk.
                 int liczbaPrzydzielonych = 0;
                 int liczbaDostepnych = 0;
-                int liczbaBrakowWartosci = 0;
+                liczbaBrakowWartosci = 0;
                 decimal sumaWartosci = 0m;
 
                 // Przechodzimy przez wszystkie pobrane urządzenia.
@@ -69,9 +79,16 @@ namespace MojaFirma2026.Widoki
                     }
                 }
 
-                // Wypełniamy tabelę aktualnymi danymi z SQL Server.
+                // Odświeżamy dostępne typy i zachowujemy wybrany typ,
+                // o ile nadal występuje w bazie.
+                WczytajFiltrTypu();
+
+                // Tworzymy widok kolekcji z aktualnym filtrem.
+                widokSprzetu = new ListCollectionView(listaSprzetu);
+                widokSprzetu.Culture = kultura;
+                widokSprzetu.Filter = CzyPasujeDoFiltrow;
                 TabelaSprzetu.ItemsSource = null;
-                TabelaSprzetu.ItemsSource = listaSprzetu;
+                TabelaSprzetu.ItemsSource = widokSprzetu;
 
                 // Aktualizujemy cztery kafelki statystyk.
                 LiczbaSprzetu.Text = listaSprzetu.Count.ToString();
@@ -80,7 +97,6 @@ namespace MojaFirma2026.Widoki
 
                 // Format N2 wyświetla dwa miejsca po przecinku.
                 // Polska kultura zapewnia polski format liczb.
-                CultureInfo kultura = CultureInfo.GetCultureInfo("pl-PL");
 
                 // Jeśli istnieją urządzenia, ale żadna wartość nie jest
                 // znana, pokazujemy kreskę zamiast mylącej sumy 0 zł.
@@ -94,15 +110,8 @@ namespace MojaFirma2026.Widoki
                     WartoscSprzetu.Text = sumaWartosci.ToString("N2", kultura) + " zł";
                 }
 
-                // Informacja pod tabelą wskazuje liczbę urządzeń.
-                InformacjaSprzetu.Text = "Liczba urządzeń: " + listaSprzetu.Count;
-
-                // Użytkownik wie, czy suma obejmuje wszystkie urządzenia.
-                if (liczbaBrakowWartosci > 0)
-                {
-                    InformacjaSprzetu.Text += " | Brak wartości dla urządzeń: "
-                        + liczbaBrakowWartosci + " (suma obejmuje tylko znane wartości)";
-                }
+                // Licznik dotyczy wyników filtrowania, kafelki całego sprzętu.
+                AktualizujLicznik();
 
                 InformacjaSprzetu.Foreground =
                     new SolidColorBrush(Color.FromRgb(100, 116, 139));
@@ -110,6 +119,9 @@ namespace MojaFirma2026.Widoki
             catch (Exception ex)
             {
                 // W razie błędu nie pozostawiamy nieaktualnych danych.
+                listaSprzetu = new List<SprzetSzczegoly>();
+                widokSprzetu = null;
+                liczbaBrakowWartosci = 0;
                 TabelaSprzetu.ItemsSource = null;
                 LiczbaSprzetu.Text = "—";
                 WartoscSprzetu.Text = "—";
@@ -126,6 +138,142 @@ namespace MojaFirma2026.Widoki
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
             }
+        }
+
+        // =============================================
+        // WYSZUKIWANIE I FILTROWANIE SPRZĘTU
+        // =============================================
+
+        // Lista typów powstaje z pełnej listy sprzętu, a nie tylko z wyników filtra.
+        private void WczytajFiltrTypu()
+        {
+            string poprzedniTyp = FiltrTypu.SelectedValue as string ?? "";
+            StringComparer porownanie = StringComparer.Create(kultura, true);
+            SortedSet<string> typy = new SortedSet<string>(porownanie);
+            foreach (SprzetSzczegoly sprzet in listaSprzetu)
+            {
+                if (!string.IsNullOrWhiteSpace(sprzet.Typ))
+                    typy.Add(sprzet.Typ);
+            }
+
+            // Pusty klucz oznacza brak filtra. Pozostałe klucze to rzeczywiste typy.
+            List<KeyValuePair<string, string>> opcje = new List<KeyValuePair<string, string>>
+            {
+                new KeyValuePair<string, string>("", "Wszystkie typy")
+            };
+            int wybranyIndeks = 0;
+            foreach (string typ in typy)
+            {
+                opcje.Add(new KeyValuePair<string, string>(typ, typ));
+                if (porownanie.Equals(typ, poprzedniTyp))
+                    wybranyIndeks = opcje.Count - 1;
+            }
+
+            // Zmiana źródła ComboBox wywołuje zdarzenia; chwilowo je pomijamy.
+            czyWczytywanie = true;
+            try
+            {
+                FiltrTypu.ItemsSource = opcje;
+                FiltrTypu.SelectedIndex = wybranyIndeks;
+            }
+            finally
+            {
+                czyWczytywanie = false;
+            }
+        }
+
+        // Wszystkie aktywne filtry muszą być spełnione jednocześnie.
+        private bool CzyPasujeDoFiltrow(object element)
+        {
+            if (!(element is SprzetSzczegoly sprzet))
+                return false;
+
+            string typ = FiltrTypu.SelectedValue as string ?? "";
+            if (typ.Length > 0 && kultura.CompareInfo.Compare(
+                sprzet.Typ, typ, CompareOptions.IgnoreCase) != 0)
+                return false;
+
+            if (FiltrDostepnosci.SelectedIndex == 1 && sprzet.StatusSprzetu != "Przydzielony")
+                return false;
+            if (FiltrDostepnosci.SelectedIndex == 2 && sprzet.StatusSprzetu != "Dostępny")
+                return false;
+
+            string tekst = PoleSzukaj.Text.Trim();
+            if (tekst.Length == 0)
+                return true;
+
+            // Liczba może oznaczać ID albo fragment numeru seryjnego.
+            // Pozostałe frazy wyszukujemy również w nazwie i typie urządzenia.
+            return (int.TryParse(tekst, out int id) && sprzet.IdSprzetu == id)
+                || ZawieraTekst(sprzet.Nazwa, tekst)
+                || ZawieraTekst(sprzet.Typ, tekst)
+                || ZawieraTekst(sprzet.NumerSeryjny, tekst);
+        }
+
+        // Wyszukiwanie tekstowe nie rozróżnia wielkości liter.
+        private bool ZawieraTekst(string? wartosc, string tekst)
+        {
+            return kultura.CompareInfo.IndexOf(wartosc ?? "", tekst,
+                CompareOptions.IgnoreCase) >= 0;
+        }
+
+        // Filtrowanie odbywa się w pamięci, bez dodatkowych zapytań SQL.
+        private void ZastosujFiltry()
+        {
+            if (czyWczytywanie || widokSprzetu == null)
+                return;
+
+            // Nie pozostawiamy zaznaczenia urządzenia ukrytego przez filtr.
+            TabelaSprzetu.SelectedItem = null;
+            widokSprzetu.Refresh();
+            AktualizujLicznik();
+        }
+
+        private void AktualizujLicznik()
+        {
+            if (widokSprzetu == null)
+                return;
+
+            InformacjaSprzetu.Text =
+                $"Wyświetlono: {widokSprzetu.Count} z {listaSprzetu.Count} urządzeń";
+            // Zachowujemy informację o nieznanej wartości wyposażenia całej firmy.
+            if (liczbaBrakowWartosci > 0)
+            {
+                InformacjaSprzetu.Text += " | Brak wartości dla urządzeń: "
+                    + liczbaBrakowWartosci + " (suma obejmuje tylko znane wartości)";
+            }
+        }
+
+        private void PoleSzukaj_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            ZastosujFiltry();
+        }
+
+        private void FiltrTypu_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            ZastosujFiltry();
+        }
+
+        private void FiltrDostepnosci_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            ZastosujFiltry();
+        }
+
+        // Czyścimy wszystkie pola, a widok odświeżamy jeden raz.
+        private void PrzyciskWyczyscFiltry_Click(object sender, RoutedEventArgs e)
+        {
+            czyWczytywanie = true;
+            try
+            {
+                PoleSzukaj.Clear();
+                FiltrTypu.SelectedIndex = 0;
+                FiltrDostepnosci.SelectedIndex = 0;
+            }
+            finally
+            {
+                czyWczytywanie = false;
+            }
+            ZastosujFiltry();
         }
 
         // =============================================

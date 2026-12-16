@@ -80,11 +80,13 @@
     <!-- Główny układ modułu pracowników -->
     <Grid Margin="25">
 
-        <!-- Dzielimy widok na cztery części -->
+        <!-- Dzielimy widok na pięć części -->
         <Grid.RowDefinitions>
             <!-- Nagłówek modułu -->
             <RowDefinition Height="Auto"/>
             <!-- Przyciski nad tabelą -->
+            <RowDefinition Height="Auto"/>
+            <!-- Pasek wyszukiwania i filtrowania -->
             <RowDefinition Height="Auto"/>
             <!-- Tabela zajmuje pozostałe wolne miejsce -->
             <RowDefinition Height="*"/>
@@ -207,12 +209,42 @@
 
         </StackPanel>
 
+        <!-- Pasek filtrów: wszystkie pola mogą działać jednocześnie. -->
+        <Border Grid.Row="2" Background="White" CornerRadius="10"
+                Padding="12,10" BorderBrush="#D5E8E5" BorderThickness="1"
+                Margin="0,0,0,15">
+            <!-- WrapPanel pozwala przenieść filtry do następnego wiersza. -->
+            <WrapPanel Orientation="Horizontal">
+                <StackPanel Width="255" Margin="0,0,12,5">
+                    <TextBlock Text="Szukaj pracownika (imię, nazwisko, ID, miasto)"
+                               FontSize="12" Foreground="#134E4A" TextWrapping="Wrap"/>
+                    <TextBox x:Name="PoleSzukaj" Height="34" Margin="0,5,0,0"
+                             Padding="7,3" FontSize="14" VerticalContentAlignment="Center"
+                             BorderBrush="#B7D5D0" TextChanged="PoleSzukaj_TextChanged"/>
+                </StackPanel>
+                <StackPanel Width="175" Margin="0,0,12,5" VerticalAlignment="Bottom">
+                    <TextBlock Text="Dział" FontSize="12" Foreground="#134E4A"/>
+                    <ComboBox x:Name="FiltrDzialu" Height="34" Margin="0,5,0,0"
+                              FontSize="13" SelectionChanged="Filtr_SelectionChanged"/>
+                </StackPanel>
+                <StackPanel Width="200" Margin="0,0,12,5" VerticalAlignment="Bottom">
+                    <TextBlock Text="Stanowisko" FontSize="12" Foreground="#134E4A"/>
+                    <ComboBox x:Name="FiltrStanowiska" Height="34" Margin="0,5,0,0"
+                              FontSize="13" SelectionChanged="Filtr_SelectionChanged"/>
+                </StackPanel>
+                <Button x:Name="PrzyciskWyczyscFiltry" Style="{StaticResource PrzyciskOperacji}"
+                        Height="34" Margin="0,0,0,5" Background="#475569"
+                        VerticalAlignment="Bottom" Click="PrzyciskWyczyscFiltry_Click"
+                        Content="Wyczyść filtry"/>
+            </WrapPanel>
+        </Border>
+
         <!-- ============================================ -->
         <!-- TABELA PRACOWNIKÓW                          -->
         <!-- ============================================ -->
 
         <!-- Biały panel z zaokrąglonymi rogami -->
-        <Border Grid.Row="2"
+        <Border Grid.Row="3"
                 Background="White"
                 CornerRadius="12"
                 Padding="12"
@@ -312,7 +344,7 @@
 
         <!-- Wyświetlamy liczbę pobranych pracowników -->
         <TextBlock x:Name="InformacjaPracownikow"
-                   Grid.Row="3"
+                   Grid.Row="4"
                    Text="Oczekiwanie na dane"
                    FontSize="13"
                    Foreground="#64748B"

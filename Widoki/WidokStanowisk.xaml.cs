@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Windows.Data;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -16,11 +18,24 @@ namespace MojaFirma2026.Widoki
         // Obiekt warstwy danych odpowiada za operacje na stanowiskach z SQL Server.
         private readonly StanowiskaBaza stanowiskaBaza = new StanowiskaBaza();
 
+        // Pełna lista pobrana z SQL Server pozostaje niezależna od filtrów.
+        private List<StanowiskoSzczegoly> listaStanowisk = new List<StanowiskoSzczegoly>();
+
+        // Widok kolekcji umożliwia filtrowanie i sortowanie tabeli.
+        private ListCollectionView? widokStanowisk;
+
+        // Podczas tworzenia i czyszczenia kontrolek pomijamy ich zdarzenia.
+        private bool czyWczytywanie = true;
+
+        // Stosujemy polskie reguły porównywania tekstu.
+        private readonly CultureInfo kultura = CultureInfo.GetCultureInfo("pl-PL");
+
         // Konstruktor tworzy elementy graficzne z pliku XAML.
         // Dane pobierzemy dopiero po wejściu do modułu.
         public WidokStanowisk()
         {
             InitializeComponent();
+            czyWczytywanie = false;
         }
 
         // =============================================
@@ -34,8 +49,7 @@ namespace MojaFirma2026.Widoki
             try
             {
                 // Pobieramy stanowiska wraz z liczbą przypisanych pracowników.
-                List<StanowiskoSzczegoly> listaStanowisk =
-                    stanowiskaBaza.PobierzStanowiska();
+                listaStanowisk = stanowiskaBaza.PobierzStanowiska();
 
                 // Sumujemy liczbę pracowników na wszystkich stanowiskach.
                 int sumaPracownikow = 0;
@@ -46,23 +60,28 @@ namespace MojaFirma2026.Widoki
                     sumaPracownikow += stanowisko.LiczbaPracownikow;
                 }
 
-                // Usuwamy poprzednie dane i przypisujemy aktualną listę.
-                // WPF tworzy wiersze na podstawie właściwości obiektów.
+                // Tworzymy nowy widok pełnej listy i nakładamy aktualny filtr.
+                // Wartości pól wyszukiwania pozostają bez zmian po odświeżeniu.
+                widokStanowisk = new ListCollectionView(listaStanowisk);
+                widokStanowisk.Culture = kultura;
+                widokStanowisk.Filter = CzyPasujeDoFiltrow;
                 TabelaStanowisk.ItemsSource = null;
-                TabelaStanowisk.ItemsSource = listaStanowisk;
+                TabelaStanowisk.ItemsSource = widokStanowisk;
 
                 // Aktualizujemy oba kafelki statystyk.
                 LiczbaStanowisk.Text = listaStanowisk.Count.ToString();
                 LacznaLiczbaPracownikow.Text = sumaPracownikow.ToString();
 
-                // Wyświetlamy informację o liczbie pobranych stanowisk.
-                InformacjaStanowisk.Text = "Liczba stanowisk: " + listaStanowisk.Count;
+                // Kafelki dotyczą całej firmy, a licznik pod tabelą wyników filtrowania.
                 InformacjaStanowisk.Foreground =
                     new SolidColorBrush(Color.FromRgb(100, 116, 139));
+                AktualizujLicznik();
             }
             catch (Exception ex)
             {
                 // W razie błędu nie pokazujemy nieaktualnych danych.
+                listaStanowisk = new List<StanowiskoSzczegoly>();
+                widokStanowisk = null;
                 TabelaStanowisk.ItemsSource = null;
                 LiczbaStanowisk.Text = "—";
                 LacznaLiczbaPracownikow.Text = "—";
@@ -77,6 +96,84 @@ namespace MojaFirma2026.Widoki
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
             }
+        }
+
+        // =============================================
+        // WYSZUKIWANIE I FILTROWANIE STANOWISK
+        // =============================================
+
+        // Każde stanowisko musi spełnić warunek obsady oraz wyszukiwania.
+        private bool CzyPasujeDoFiltrow(object element)
+        {
+            if (!(element is StanowiskoSzczegoly stanowisko))
+                return false;
+
+            // Pozycja 1 oznacza stanowiska z pracownikami, pozycja 2 puste stanowiska.
+            if (FiltrObsady.SelectedIndex == 1 && stanowisko.LiczbaPracownikow == 0)
+                return false;
+            if (FiltrObsady.SelectedIndex == 2 && stanowisko.LiczbaPracownikow != 0)
+                return false;
+
+            string tekst = PoleSzukaj.Text.Trim();
+            if (tekst.Length == 0)
+                return true;
+
+            // Liczba oznacza dokładny identyfikator stanowiska.
+            if (int.TryParse(tekst, out int id))
+                return stanowisko.IdStanowiska == id;
+
+            // Wyszukujemy fragment nazwy niezależnie od wielkości liter.
+            return kultura.CompareInfo.IndexOf(stanowisko.NazwaStanowiska, tekst,
+                CompareOptions.IgnoreCase) >= 0;
+        }
+
+        // Odświeżamy jedynie widok kolekcji, bez ponownego zapytania SQL.
+        private void ZastosujFiltry()
+        {
+            if (czyWczytywanie || widokStanowisk == null)
+                return;
+
+            // Usuwamy zaznaczenie, aby nie edytować ukrytego stanowiska.
+            TabelaStanowisk.SelectedItem = null;
+            widokStanowisk.Refresh();
+            AktualizujLicznik();
+        }
+
+        // Informujemy, ile stanowisk pasuje do filtrów i ile jest wszystkich.
+        private void AktualizujLicznik()
+        {
+            if (widokStanowisk == null)
+                return;
+
+            InformacjaStanowisk.Text =
+                $"Wyświetlono: {widokStanowisk.Count} z {listaStanowisk.Count} stanowisk";
+        }
+
+        // Zdarzenia aktualizują tabelę podczas wpisywania i wyboru obsady.
+        private void PoleSzukaj_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            ZastosujFiltry();
+        }
+
+        private void FiltrObsady_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            ZastosujFiltry();
+        }
+
+        // Czyścimy oba filtry, a widok odświeżamy tylko jeden raz.
+        private void PrzyciskWyczyscFiltry_Click(object sender, RoutedEventArgs e)
+        {
+            czyWczytywanie = true;
+            try
+            {
+                PoleSzukaj.Clear();
+                FiltrObsady.SelectedIndex = 0;
+            }
+            finally
+            {
+                czyWczytywanie = false;
+            }
+            ZastosujFiltry();
         }
 
         // =============================================

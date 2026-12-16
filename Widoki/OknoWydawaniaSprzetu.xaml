@@ -59,7 +59,7 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
         <Border Grid.Row="0" Background="#134E4A" Padding="22,18">
@@ -76,91 +76,102 @@
             </StackPanel>
         </Border>
 
-        <Border Grid.Row="1" Background="White" CornerRadius="12"
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <Border Background="White" CornerRadius="12"
                 BorderBrush="#D5E8E5" BorderThickness="1" Margin="20" Padding="22">
-            <StackPanel>
-                <!-- Lista pracowników zawiera obiekty odczytane z bazy.
+                <StackPanel>
+                    <!-- Wyszukiwarka ogranicza listę pracowników bez ponownego odczytu SQL. -->
+                    <TextBlock Text="Szukaj pracownika (imię, nazwisko lub ID)" FontSize="13"
+                           FontWeight="SemiBold" Foreground="#134E4A" Margin="0,0,0,5"/>
+                    <TextBox x:Name="PoleSzukajPracownika" Height="36" FontSize="14"
+                         Padding="8,4" Background="#FAFDFC" BorderBrush="#B7D5D0"
+                         Foreground="#1F2937" VerticalContentAlignment="Center"
+                         TabIndex="0" TextChanged="PoleSzukajPracownika_TextChanged"/>
+
+                    <!-- Lista pracowników zawiera obiekty odczytane z bazy.
                      Identyfikator rozróżnia osoby o tym samym nazwisku. -->
-                <TextBlock Text="Pracownik *" FontSize="13" FontWeight="SemiBold"
-                           Foreground="#134E4A" Margin="0,0,0,5"/>
-                <ComboBox x:Name="ListaPracownikow" Height="36" FontSize="14"
+                    <TextBlock Text="Pracownik *" FontSize="13" FontWeight="SemiBold"
+                           Foreground="#134E4A" Margin="0,12,0,5"/>
+                    <ComboBox x:Name="ListaPracownikow" Height="36" FontSize="14"
                           Padding="8,4" Background="#FAFDFC" BorderBrush="#B7D5D0"
                           Foreground="#1F2937" VerticalContentAlignment="Center"
                           IsEditable="False" TextSearch.TextPath="Nazwisko"
-                          MaxDropDownHeight="250" TabIndex="0">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock>
-                                <TextBlock.Text>
-                                    <MultiBinding StringFormat="{}{0} {1} (ID: {2})">
-                                        <Binding Path="Imie"/>
-                                        <Binding Path="Nazwisko"/>
-                                        <Binding Path="IdPracownika"/>
-                                    </MultiBinding>
-                                </TextBlock.Text>
-                            </TextBlock>
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-                <TextBlock Text="Wybierz osobę z listy pracowników."
+                          MaxDropDownHeight="250" TabIndex="1">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock>
+                                    <TextBlock.Text>
+                                        <MultiBinding StringFormat="{}{0} {1} (ID: {2})">
+                                            <Binding Path="Nazwisko"/>
+                                            <Binding Path="Imie"/>
+                                            <Binding Path="IdPracownika"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock x:Name="InformacjaPracownikow" Text="Wybierz osobę z listy pracowników."
                            FontSize="12" Foreground="#64748B" Margin="0,4,0,0"/>
 
-                <!-- Lista sprzętu zawiera tylko urządzenia bez aktywnego przydziału.
+                    <!-- Lista sprzętu zawiera tylko urządzenia bez aktywnego przydziału.
                      Numer seryjny pozwala odróżnić urządzenia tego samego modelu. -->
-                <TextBlock Text="Dostępne urządzenie *" FontSize="13" FontWeight="SemiBold"
+                    <TextBlock Text="Dostępne urządzenie *" FontSize="13" FontWeight="SemiBold"
                            Foreground="#134E4A" Margin="0,12,0,5"/>
-                <ComboBox x:Name="ListaSprzetu" Height="36" FontSize="14"
+                    <ComboBox x:Name="ListaSprzetu" Height="36" FontSize="14"
                           Padding="8,4" Background="#FAFDFC" BorderBrush="#B7D5D0"
                           Foreground="#1F2937" VerticalContentAlignment="Center"
                           IsEditable="False" TextSearch.TextPath="Nazwa"
-                          MaxDropDownHeight="250" TabIndex="1">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock TextWrapping="Wrap">
-                                <TextBlock.Text>
-                                    <MultiBinding StringFormat="{}{0} | {1} | ID: {2}">
-                                        <Binding Path="Nazwa"/>
-                                        <Binding Path="NumerSeryjny"/>
-                                        <Binding Path="IdSprzetu"/>
-                                    </MultiBinding>
-                                </TextBlock.Text>
-                            </TextBlock>
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-                <TextBlock x:Name="InformacjaSprzetu" FontSize="12"
+                          MaxDropDownHeight="250" TabIndex="2">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock TextWrapping="Wrap">
+                                    <TextBlock.Text>
+                                        <MultiBinding StringFormat="{}{0} | {1} | ID: {2}">
+                                            <Binding Path="Nazwa"/>
+                                            <Binding Path="NumerSeryjny"/>
+                                            <Binding Path="IdSprzetu"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock x:Name="InformacjaSprzetu" FontSize="12"
                            Foreground="#64748B" TextWrapping="Wrap" Margin="0,4,0,0"/>
 
-                <!-- Data wydania jest obowiązkowa. Data zwrotu przy wydaniu
+                    <!-- Data wydania jest obowiązkowa. Data zwrotu przy wydaniu
                      pozostaje pusta (NULL), dlatego nie ma jej w formularzu. -->
-                <TextBlock Text="Data wydania *" FontSize="13" FontWeight="SemiBold"
+                    <TextBlock Text="Data wydania *" FontSize="13" FontWeight="SemiBold"
                            Foreground="#134E4A" Margin="0,12,0,5"/>
-                <DatePicker x:Name="PoleDataOd" Height="36" FontSize="14"
+                    <DatePicker x:Name="PoleDataOd" Height="36" FontSize="14"
                             Background="#FAFDFC" BorderBrush="#B7D5D0"
-                            SelectedDateFormat="Short" TabIndex="2"
+                            SelectedDateFormat="Short" TabIndex="3"
                             DateValidationError="DataOd_Blad"/>
-                <TextBlock Text="* Pola obowiązkowe. Data wydania nie może być późniejsza niż dzisiaj."
+                    <TextBlock Text="* Pola obowiązkowe. Data wydania nie może być późniejsza niż dzisiaj."
                            FontSize="12" Foreground="#64748B" TextWrapping="Wrap" Margin="0,8,0,0"/>
-                <TextBlock x:Name="KomunikatFormularza" FontSize="13"
+                    <TextBlock x:Name="KomunikatFormularza" FontSize="13"
                            Foreground="#B91C1C" TextWrapping="Wrap" Margin="0,10,0,10"/>
-                <Separator Background="#D5E8E5" Margin="0,0,0,15"/>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button Content="Anuluj" Style="{StaticResource PrzyciskFormularza}"
+                    <Separator Background="#D5E8E5" Margin="0,0,0,15"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="Anuluj" Style="{StaticResource PrzyciskFormularza}"
                             Background="#E5E7EB" Foreground="#374151"
-                            Margin="0,0,10,0" IsCancel="True" TabIndex="4"
+                            Margin="0,0,10,0" IsCancel="True" TabIndex="5"
                             Click="PrzyciskAnuluj_Click"/>
-                    <!-- Przycisk jest nieaktywny, dopóki nie pobierzemy list. -->
-                    <Button x:Name="PrzyciskZapisz" Style="{StaticResource PrzyciskFormularza}"
-                            IsDefault="True" IsEnabled="False" TabIndex="3"
+                        <!-- Przycisk jest nieaktywny, dopóki nie pobierzemy list. -->
+                        <Button x:Name="PrzyciskZapisz" Style="{StaticResource PrzyciskFormularza}"
+                            IsDefault="True" IsEnabled="False" TabIndex="4"
                             Click="PrzyciskZapisz_Click">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE74E;" FontFamily="Segoe MDL2 Assets"
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE74E;" FontFamily="Segoe MDL2 Assets"
                                        FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <TextBlock Text="Wydaj sprzęt" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
+                                <TextBlock Text="Wydaj sprzęt" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
                 </StackPanel>
-            </StackPanel>
-        </Border>
+            </Border>
+        </ScrollViewer>
     </Grid>
 </Window>

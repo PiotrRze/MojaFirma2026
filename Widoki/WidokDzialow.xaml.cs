@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Windows.Data;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -16,11 +18,24 @@ namespace MojaFirma2026.Widoki
         // Obiekt warstwy danych odpowiada za operacje na działach w SQL Server.
         private readonly DzialyBaza dzialyBaza = new DzialyBaza();
 
+        // Pełna lista pobrana z SQL Server pozostaje niezależna od filtrów.
+        private List<DzialSzczegoly> listaDzialow = new List<DzialSzczegoly>();
+
+        // Widok kolekcji umożliwia filtrowanie i sortowanie tabeli.
+        private ListCollectionView? widokDzialow;
+
+        // Podczas tworzenia i czyszczenia kontrolek pomijamy ich zdarzenia.
+        private bool czyWczytywanie = true;
+
+        // Stosujemy polskie reguły porównywania tekstu.
+        private readonly CultureInfo kultura = CultureInfo.GetCultureInfo("pl-PL");
+
         // Konstruktor tworzy elementy graficzne z pliku XAML.
         // Dane pobierzemy dopiero po wejściu do modułu.
         public WidokDzialow()
         {
             InitializeComponent();
+            czyWczytywanie = false;
         }
 
         // =============================================
@@ -34,8 +49,7 @@ namespace MojaFirma2026.Widoki
             try
             {
                 // Pobieramy działy wraz z liczbą ich pracowników.
-                List<DzialSzczegoly> listaDzialow =
-                    dzialyBaza.PobierzDzialy();
+                listaDzialow = dzialyBaza.PobierzDzialy();
 
                 // Sumujemy liczbę pracowników we wszystkich działach.
                 int sumaPracownikow = 0;
@@ -46,23 +60,28 @@ namespace MojaFirma2026.Widoki
                     sumaPracownikow += dzial.LiczbaPracownikow;
                 }
 
-                // Usuwamy poprzednie dane i przypisujemy aktualną listę.
-                // WPF tworzy wiersze na podstawie właściwości obiektów.
+                // Tworzymy nowy widok pełnej listy i nakładamy aktualny filtr.
+                // Wartości pól wyszukiwania pozostają bez zmian po odświeżeniu.
+                widokDzialow = new ListCollectionView(listaDzialow);
+                widokDzialow.Culture = kultura;
+                widokDzialow.Filter = CzyPasujeDoFiltrow;
                 TabelaDzialow.ItemsSource = null;
-                TabelaDzialow.ItemsSource = listaDzialow;
+                TabelaDzialow.ItemsSource = widokDzialow;
 
                 // Aktualizujemy oba kafelki statystyk.
                 LiczbaDzialow.Text = listaDzialow.Count.ToString();
                 LacznaLiczbaPracownikow.Text = sumaPracownikow.ToString();
 
-                // Wyświetlamy informację o liczbie pobranych działów.
-                InformacjaDzialow.Text = "Liczba działów: " + listaDzialow.Count;
+                // Kafelki dotyczą całej firmy, a licznik pod tabelą wyników filtrowania.
                 InformacjaDzialow.Foreground =
                     new SolidColorBrush(Color.FromRgb(100, 116, 139));
+                AktualizujLicznik();
             }
             catch (Exception ex)
             {
                 // W razie błędu nie pokazujemy nieaktualnych danych.
+                listaDzialow = new List<DzialSzczegoly>();
+                widokDzialow = null;
                 TabelaDzialow.ItemsSource = null;
                 LiczbaDzialow.Text = "—";
                 LacznaLiczbaPracownikow.Text = "—";
@@ -77,6 +96,84 @@ namespace MojaFirma2026.Widoki
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
             }
+        }
+
+        // =============================================
+        // WYSZUKIWANIE I FILTROWANIE DZIAŁÓW
+        // =============================================
+
+        // Każdy dział musi spełnić warunek obsady oraz wyszukiwania.
+        private bool CzyPasujeDoFiltrow(object element)
+        {
+            if (!(element is DzialSzczegoly dzial))
+                return false;
+
+            // Pozycja 1 oznacza działy z pracownikami, pozycja 2 puste działy.
+            if (FiltrObsady.SelectedIndex == 1 && dzial.LiczbaPracownikow == 0)
+                return false;
+            if (FiltrObsady.SelectedIndex == 2 && dzial.LiczbaPracownikow != 0)
+                return false;
+
+            string tekst = PoleSzukaj.Text.Trim();
+            if (tekst.Length == 0)
+                return true;
+
+            // Liczba oznacza dokładny identyfikator działu.
+            if (int.TryParse(tekst, out int id))
+                return dzial.IdDzialu == id;
+
+            // Wyszukujemy fragment nazwy niezależnie od wielkości liter.
+            return kultura.CompareInfo.IndexOf(dzial.NazwaDzialu, tekst,
+                CompareOptions.IgnoreCase) >= 0;
+        }
+
+        // Odświeżamy jedynie widok kolekcji, bez ponownego zapytania SQL.
+        private void ZastosujFiltry()
+        {
+            if (czyWczytywanie || widokDzialow == null)
+                return;
+
+            // Usuwamy zaznaczenie, aby nie edytować ukrytego działu.
+            TabelaDzialow.SelectedItem = null;
+            widokDzialow.Refresh();
+            AktualizujLicznik();
+        }
+
+        // Informujemy, ile działów pasuje do filtrów i ile jest wszystkich.
+        private void AktualizujLicznik()
+        {
+            if (widokDzialow == null)
+                return;
+
+            InformacjaDzialow.Text =
+                $"Wyświetlono: {widokDzialow.Count} z {listaDzialow.Count} działów";
+        }
+
+        // Zdarzenia aktualizują tabelę podczas wpisywania i wyboru obsady.
+        private void PoleSzukaj_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            ZastosujFiltry();
+        }
+
+        private void FiltrObsady_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            ZastosujFiltry();
+        }
+
+        // Czyścimy oba filtry, a widok odświeżamy tylko jeden raz.
+        private void PrzyciskWyczyscFiltry_Click(object sender, RoutedEventArgs e)
+        {
+            czyWczytywanie = true;
+            try
+            {
+                PoleSzukaj.Clear();
+                FiltrObsady.SelectedIndex = 0;
+            }
+            finally
+            {
+                czyWczytywanie = false;
+            }
+            ZastosujFiltry();
         }
 
         // =============================================

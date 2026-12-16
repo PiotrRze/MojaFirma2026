@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Windows.Data;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -16,11 +18,21 @@ namespace MojaFirma2026.Widoki
         private readonly PrzydzialySprzetuBaza przydzialyBaza =
             new PrzydzialySprzetuBaza();
 
+        // Pełna lista przydziałów oraz jej widok z aktywnymi filtrami.
+        private List<PrzydzialSprzetuSzczegoly> listaPrzydzialow =
+            new List<PrzydzialSprzetuSzczegoly>();
+        private ListCollectionView? widokPrzydzialow;
+
+        // Zdarzenia kontrolek pomijamy podczas inicjalizacji i czyszczenia filtrów.
+        private bool czyWczytywanie = true;
+        private readonly CultureInfo kultura = CultureInfo.GetCultureInfo("pl-PL");
+
         // Konstruktor tworzy kontrolki z pliku XAML.
         // Dane pobierzemy dopiero po wejściu do modułu.
         public WidokPrzydzialowSprzetu()
         {
             InitializeComponent();
+            czyWczytywanie = false;
         }
 
         // =============================================
@@ -33,8 +45,7 @@ namespace MojaFirma2026.Widoki
             try
             {
                 // Pobieramy dane przydziałów wraz z danymi pracowników i sprzętu.
-                List<PrzydzialSprzetuSzczegoly> listaPrzydzialow =
-                    przydzialyBaza.PobierzPrzydzialy();
+                listaPrzydzialow = przydzialyBaza.PobierzPrzydzialy();
 
                 // Liczniki przydziałów aktywnych i zakończonych.
                 int liczbaAktywnych = 0;
@@ -58,22 +69,32 @@ namespace MojaFirma2026.Widoki
                 // Liczba urządzeń nie jest tym samym co liczba przydziałów.
                 int liczbaDostepnych = przydzialyBaza.PobierzLiczbeDostepnegoSprzetu();
 
-                // Odświeżamy tabelę i cztery kafelki po udanym odczycie.
+                // Aktualizujemy listę typów, zachowując istniejący wybór.
+                WczytajFiltrTypu();
+
+                // Widok kolekcji pozwala filtrować i sortować bez nowych zapytań SQL.
+                widokPrzydzialow = new ListCollectionView(listaPrzydzialow);
+                widokPrzydzialow.Culture = kultura;
+                widokPrzydzialow.Filter = CzyPasujeDoFiltrow;
                 TabelaPrzydzialow.ItemsSource = null;
-                TabelaPrzydzialow.ItemsSource = listaPrzydzialow;
+                TabelaPrzydzialow.ItemsSource = widokPrzydzialow;
+
+                // Kafelki zawsze dotyczą wszystkich przydziałów, nie tylko wyników.
                 LiczbaPrzydzialow.Text = listaPrzydzialow.Count.ToString();
                 LiczbaAktywnych.Text = liczbaAktywnych.ToString();
                 LiczbaZakonczonych.Text = liczbaZakonczonych.ToString();
                 LiczbaDostepnych.Text = liczbaDostepnych.ToString();
 
-                // Wyświetlamy informację o liczbie odczytanych rekordów.
-                InformacjaPrzydzialow.Text = "Liczba przydziałów: " + listaPrzydzialow.Count;
+                // Licznik pod tabelą dotyczy wyników filtrowania.
+                AktualizujLicznik();
                 InformacjaPrzydzialow.Foreground =
                     new SolidColorBrush(Color.FromRgb(100, 116, 139));
             }
             catch (Exception ex)
             {
                 // Po błędzie usuwamy nieaktualne dane z tabeli i liczników.
+                listaPrzydzialow = new List<PrzydzialSprzetuSzczegoly>();
+                widokPrzydzialow = null;
                 TabelaPrzydzialow.ItemsSource = null;
                 LiczbaPrzydzialow.Text = "—";
                 LiczbaAktywnych.Text = "—";
@@ -90,6 +111,138 @@ namespace MojaFirma2026.Widoki
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
             }
+        }
+
+        // =============================================
+        // WYSZUKIWANIE I FILTROWANIE PRZYDZIAŁÓW
+        // =============================================
+
+        // Typy pobieramy z pełnej listy przydziałów, również zakończonych.
+        private void WczytajFiltrTypu()
+        {
+            string poprzedniTyp = FiltrTypu.SelectedValue as string ?? "";
+            StringComparer porownanie = StringComparer.Create(kultura, true);
+            SortedSet<string> typy = new SortedSet<string>(porownanie);
+            foreach (PrzydzialSprzetuSzczegoly przydzial in listaPrzydzialow)
+            {
+                if (!string.IsNullOrWhiteSpace(przydzial.Typ))
+                    typy.Add(przydzial.Typ);
+            }
+
+            // Pusty klucz oznacza wszystkie typy. Nie wpisujemy typów na stałe.
+            List<KeyValuePair<string, string>> opcje = new List<KeyValuePair<string, string>>
+            {
+                new KeyValuePair<string, string>("", "Wszystkie typy")
+            };
+            int wybranyIndeks = 0;
+            foreach (string typ in typy)
+            {
+                opcje.Add(new KeyValuePair<string, string>(typ, typ));
+                if (porownanie.Equals(typ, poprzedniTyp))
+                    wybranyIndeks = opcje.Count - 1;
+            }
+
+            // Zmiana źródła ComboBox wywołuje zdarzenia SelectionChanged.
+            czyWczytywanie = true;
+            try
+            {
+                FiltrTypu.ItemsSource = opcje;
+                FiltrTypu.SelectedIndex = wybranyIndeks;
+            }
+            finally
+            {
+                czyWczytywanie = false;
+            }
+        }
+
+        // Rekord musi spełniać wszystkie wybrane filtry jednocześnie.
+        private bool CzyPasujeDoFiltrow(object element)
+        {
+            if (!(element is PrzydzialSprzetuSzczegoly przydzial))
+                return false;
+
+            string typ = FiltrTypu.SelectedValue as string ?? "";
+            if (typ.Length > 0 && kultura.CompareInfo.Compare(
+                przydzial.Typ, typ, CompareOptions.IgnoreCase) != 0)
+                return false;
+
+            // Status wyznaczamy na podstawie daty zwrotu, tak jak w bazie.
+            if (FiltrStatusu.SelectedIndex == 1 && przydzial.DataDo.HasValue)
+                return false;
+            if (FiltrStatusu.SelectedIndex == 2 && !przydzial.DataDo.HasValue)
+                return false;
+
+            string tekst = PoleSzukaj.Text.Trim();
+            if (tekst.Length == 0)
+                return true;
+
+            // Liczba może oznaczać ID pracownika, ID sprzętu lub fragment numeru seryjnego.
+            // Szukamy także po imieniu i nazwisku w obu kolejnościach.
+            return (int.TryParse(tekst, out int id) &&
+                    (przydzial.IdPracownika == id || przydzial.IdSprzetu == id))
+                || ZawieraTekst(przydzial.PelnaNazwaPracownika, tekst)
+                || ZawieraTekst(przydzial.Nazwisko + " " + przydzial.Imie, tekst)
+                || ZawieraTekst(przydzial.NazwaSprzetu, tekst)
+                || ZawieraTekst(przydzial.Typ, tekst)
+                || ZawieraTekst(przydzial.NumerSeryjny, tekst);
+        }
+
+        // Wyszukiwanie tekstowe nie rozróżnia wielkości liter.
+        private bool ZawieraTekst(string? wartosc, string tekst)
+        {
+            return kultura.CompareInfo.IndexOf(wartosc ?? "", tekst,
+                CompareOptions.IgnoreCase) >= 0;
+        }
+
+        // Odświeżamy widok w pamięci, bez zapisywania czegokolwiek do bazy.
+        private void ZastosujFiltry()
+        {
+            if (czyWczytywanie || widokPrzydzialow == null)
+                return;
+
+            // Nie pozostawiamy zaznaczenia rekordu ukrytego przez filtr.
+            TabelaPrzydzialow.SelectedItem = null;
+            widokPrzydzialow.Refresh();
+            AktualizujLicznik();
+        }
+
+        private void AktualizujLicznik()
+        {
+            if (widokPrzydzialow == null)
+                return;
+
+            InformacjaPrzydzialow.Text =
+                $"Wyświetlono: {widokPrzydzialow.Count} z {listaPrzydzialow.Count} przydziałów";
+        }
+
+        // Zmiana tekstu uruchamia filtrowanie od razu, bez naciskania Enter.
+        private void PoleSzukaj_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            ZastosujFiltry();
+        }
+
+        // Obie rozwijane listy korzystają z tej samej metody.
+        private void Filtr_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            ZastosujFiltry();
+        }
+
+        // Przywracamy pełną listę, wykonując odświeżenie tylko raz.
+        private void PrzyciskWyczyscFiltry_Click(object sender, RoutedEventArgs e)
+        {
+            czyWczytywanie = true;
+            try
+            {
+                PoleSzukaj.Clear();
+                if (FiltrTypu.Items.Count > 0)
+                    FiltrTypu.SelectedIndex = 0;
+                FiltrStatusu.SelectedIndex = 0;
+            }
+            finally
+            {
+                czyWczytywanie = false;
+            }
+            ZastosujFiltry();
         }
 
         // =============================================

@@ -78,6 +78,8 @@
             <!-- Statystyki -->
             <RowDefinition Height="Auto"/>
             <!-- Przyciski -->
+            <RowDefinition Height="Auto"/>
+            <!-- Filtry -->
             <RowDefinition Height="*"/>
             <!-- Tabela -->
             <RowDefinition Height="Auto"/>
@@ -199,8 +201,43 @@
             </Button>
         </WrapPanel>
 
-        <!-- Tabela wyświetla aktywne i zakończone przydziały wraz z danymi pracownika i sprzętu. -->
+        <!-- Filtry zmieniają wyłącznie widoczność rekordów w tabeli. -->
         <Border Grid.Row="3" Background="White" CornerRadius="12"
+                BorderBrush="#D5E8E5" BorderThickness="1" Padding="12"
+                Margin="0,0,0,15">
+            <WrapPanel Orientation="Horizontal">
+                <StackPanel Width="275" Margin="0,0,12,5">
+                    <TextBlock Text="Szukaj (pracownik, urządzenie, ID, nr seryjny)"
+                               FontSize="12" Foreground="#134E4A" TextWrapping="Wrap"/>
+                    <TextBox x:Name="PoleSzukaj" Height="34" Margin="0,5,0,0"
+                             Padding="7,3" FontSize="14" VerticalContentAlignment="Center"
+                             BorderBrush="#B7D5D0" TextChanged="PoleSzukaj_TextChanged"/>
+                </StackPanel>
+                <StackPanel Width="165" Margin="0,0,12,5" VerticalAlignment="Bottom">
+                    <TextBlock Text="Typ urządzenia" FontSize="12" Foreground="#134E4A"/>
+                    <ComboBox x:Name="FiltrTypu" Height="34" Margin="0,5,0,0"
+                              FontSize="13" DisplayMemberPath="Value" SelectedValuePath="Key"
+                              SelectionChanged="Filtr_SelectionChanged"/>
+                </StackPanel>
+                <StackPanel Width="165" Margin="0,0,12,5" VerticalAlignment="Bottom">
+                    <TextBlock Text="Status przydziału" FontSize="12" Foreground="#134E4A"/>
+                    <ComboBox x:Name="FiltrStatusu" Height="34" Margin="0,5,0,0"
+                              FontSize="13" SelectedIndex="0"
+                              SelectionChanged="Filtr_SelectionChanged">
+                        <ComboBoxItem Content="Wszystkie przydziały"/>
+                        <ComboBoxItem Content="Aktywne"/>
+                        <ComboBoxItem Content="Zakończone"/>
+                    </ComboBox>
+                </StackPanel>
+                <Button x:Name="PrzyciskWyczyscFiltry" Style="{StaticResource PrzyciskOperacji}"
+                        Height="34" Margin="0,0,0,5" Background="#475569"
+                        VerticalAlignment="Bottom" Click="PrzyciskWyczyscFiltry_Click"
+                        Content="Wyczyść filtry"/>
+            </WrapPanel>
+        </Border>
+
+        <!-- Tabela wyświetla przydziały spełniające wybrane filtry. -->
+        <Border Grid.Row="4" Background="White" CornerRadius="12"
                 Padding="12" BorderBrush="#D5E8E5" BorderThickness="1">
             <Border.Effect>
                 <DropShadowEffect Color="#134E4A" BlurRadius="10"
@@ -240,7 +277,7 @@
         </Border>
 
         <!-- Komunikat pod tabelą: liczba przydziałów lub informacja o błędzie. -->
-        <TextBlock x:Name="InformacjaPrzydzialow" Grid.Row="4"
+        <TextBlock x:Name="InformacjaPrzydzialow" Grid.Row="5"
                    Text="Oczekiwanie na dane" FontSize="13"
                    Foreground="#64748B" TextWrapping="Wrap" Margin="5,12,0,0"/>
     </Grid>

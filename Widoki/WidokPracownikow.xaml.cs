@@ -1,5 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Windows.Data;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -19,12 +22,25 @@ namespace MojaFirma2026.Widoki
         private readonly PracownicyBaza pracownicyBaza =
             new PracownicyBaza();
 
+        // Pełna lista pozostaje w pamięci, niezależnie od filtrów.
+        private List<PracownikSzczegoly> listaPracownikow = new();
+
+        // Widok kolekcji pozwala filtrować i sortować bez zmiany danych w SQL.
+        private ListCollectionView? widokPracownikow;
+
+        // Podczas wczytywania list nie reagujemy na zdarzenia ComboBox i TextBox.
+        private bool czyWczytywanie = true;
+
+        // Porównania tekstu wykonujemy zgodnie z polskimi regułami językowymi.
+        private readonly CultureInfo kultura = CultureInfo.GetCultureInfo("pl-PL");
+
         // Konstruktor widoku pracowników.
         // Jest wykonywany podczas tworzenia widoku.
         public WidokPracownikow()
         {
             // Wczytujemy elementy graficzne z pliku XAML.
             InitializeComponent();
+            czyWczytywanie = false;
         }
 
         // =============================================
@@ -37,53 +53,165 @@ namespace MojaFirma2026.Widoki
         // ją również z głównego okna.
         public void WczytajPracownikow()
         {
+            // Zapamiętujemy wybrane filtry, aby odświeżanie ich nie usuwało.
+            string? dzial = FiltrDzialu.SelectedIndex > 0
+                ? FiltrDzialu.SelectedItem as string : null;
+            string? stanowisko = FiltrStanowiska.SelectedIndex > 0
+                ? FiltrStanowiska.SelectedItem as string : null;
+
+            czyWczytywanie = true;
             try
             {
-                // Pobieramy listę pracowników z SQL Server.
-                List<PracownikSzczegoly> listaPracownikow =
-                    pracownicyBaza.PobierzPracownikow();
+                // Pobieramy aktualne rekordy z SQL Server.
+                listaPracownikow = pracownicyBaza.PobierzPracownikow();
 
-                // Usuwamy wcześniej wyświetlane dane.
+                // Tworzymy listy filtrów na podstawie pobranych rekordów.
+                // Distinct usuwa powtórzenia, OrderBy porządkuje nazwy.
+                var dzialy = listaPracownikow.Select(p => p.NazwaDzialu)
+                    .Distinct().OrderBy(n => n, StringComparer.Create(kultura, true)).ToList();
+                var stanowiska = listaPracownikow.Select(p => p.NazwaStanowiska)
+                    .Distinct().OrderBy(n => n, StringComparer.Create(kultura, true)).ToList();
+
+                UzupelnijFiltr(FiltrDzialu, dzialy, "Wszystkie działy", dzial);
+                UzupelnijFiltr(FiltrStanowiska, stanowiska, "Wszystkie stanowiska", stanowisko);
+
+                // Tworzymy widok danych. Filtr nie usuwa żadnego rekordu z listy.
+                widokPracownikow = new ListCollectionView(listaPracownikow);
+                widokPracownikow.Culture = kultura;
+                widokPracownikow.Filter = CzyPasujeDoFiltrow;
                 TabelaPracownikow.ItemsSource = null;
+                TabelaPracownikow.ItemsSource = widokPracownikow;
 
-                // Przypisujemy pobraną listę do tabeli.
-                // WPF automatycznie tworzy kolejne wiersze.
-                TabelaPracownikow.ItemsSource =
-                    listaPracownikow;
-
-                // Wyświetlamy liczbę pobranych pracowników.
-                InformacjaPracownikow.Text =
-                    "Liczba pracowników: " +
-                    listaPracownikow.Count;
-
-                // Ustawiamy standardowy kolor informacji.
                 InformacjaPracownikow.Foreground =
-                    new SolidColorBrush(
-                        Color.FromRgb(100, 116, 139));
+                    new SolidColorBrush(Color.FromRgb(100, 116, 139));
+                AktualizujLicznik();
             }
             catch (Exception ex)
             {
-                // Jeżeli wystąpi błąd, usuwamy stare dane.
-                // Dzięki temu nie pokazujemy użytkownikowi
-                // nieaktualnych informacji.
+                // Przy błędzie nie pozostawiamy nieaktualnych danych w tabeli.
+                listaPracownikow = new List<PracownikSzczegoly>();
+                widokPracownikow = null;
                 TabelaPracownikow.ItemsSource = null;
+                FiltrDzialu.ItemsSource = null;
+                FiltrStanowiska.ItemsSource = null;
+                InformacjaPracownikow.Text = "Nie udało się pobrać pracowników.";
+                InformacjaPracownikow.Foreground = Brushes.IndianRed;
 
-                // Wyświetlamy informację o błędzie.
-                InformacjaPracownikow.Text =
-                    "Nie udało się pobrać pracowników.";
-
-                // Ustawiamy czerwony kolor informacji.
-                InformacjaPracownikow.Foreground =
-                    Brushes.IndianRed;
-
-                // Wyświetlamy komunikat zawierający opis błędu.
                 MessageBox.Show(
-                    "Wystąpił błąd podczas pobierania pracowników.\n\n"
-                    + ex.Message,
-                    "Błąd pobierania danych",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                    "Wystąpił błąd podczas pobierania pracowników.\n\n" + ex.Message,
+                    "Błąd pobierania danych", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
+            finally
+            {
+                // Także po błędzie odblokowujemy obsługę zdarzeń.
+                czyWczytywanie = false;
+            }
+        }
+
+        // =============================================
+        // WYSZUKIWANIE I FILTROWANIE PRACOWNIKÓW
+        // =============================================
+
+        // Uzupełniamy rozwijaną listę i przywracamy poprzedni wybór,
+        // jeżeli nadal występuje w aktualnych danych.
+        private void UzupelnijFiltr(ComboBox filtr, List<string> nazwy,
+            string pozycjaWszystkie, string? poprzedniWybor)
+        {
+            nazwy.Insert(0, pozycjaWszystkie);
+            filtr.ItemsSource = nazwy;
+            int indeks = poprzedniWybor == null ? -1 : nazwy.IndexOf(poprzedniWybor, 1);
+            filtr.SelectedIndex = indeks >= 1 ? indeks : 0;
+        }
+
+        // Zwracamy true, jeżeli pracownik spełnia wszystkie wybrane warunki.
+        // Metoda jest wywoływana dla każdego obiektu przez widok kolekcji.
+        private bool CzyPasujeDoFiltrow(object element)
+        {
+            if (!(element is PracownikSzczegoly pracownik))
+                return false;
+
+            // Dział i stanowisko są niezależnymi filtrami połączonymi przez AND.
+            if (FiltrDzialu.SelectedIndex > 0 &&
+                pracownik.NazwaDzialu != (FiltrDzialu.SelectedItem as string))
+                return false;
+
+            if (FiltrStanowiska.SelectedIndex > 0 &&
+                pracownik.NazwaStanowiska != (FiltrStanowiska.SelectedItem as string))
+                return false;
+
+            string tekst = PoleSzukaj.Text.Trim();
+            if (tekst.Length == 0)
+                return true;
+
+            // Jeżeli wpisano liczbę, wyszukujemy dokładny identyfikator.
+            if (int.TryParse(tekst, out int id))
+                return pracownik.IdPracownika == id;
+
+            // W pozostałych przypadkach szukamy fragmentu tekstu.
+            // Uwzględniamy także pełne imię i nazwisko w obu kolejnościach.
+            return ZawieraTekst(pracownik.Imie, tekst) ||
+                   ZawieraTekst(pracownik.Nazwisko, tekst) ||
+                   ZawieraTekst(pracownik.Imie + " " + pracownik.Nazwisko, tekst) ||
+                   ZawieraTekst(pracownik.Nazwisko + " " + pracownik.Imie, tekst) ||
+                   ZawieraTekst(pracownik.Miasto, tekst);
+        }
+
+        // Porównujemy tekst bez rozróżniania wielkich i małych liter.
+        // Wartość null (np. brak miasta) nie pasuje do niepustej frazy.
+        private bool ZawieraTekst(string? wartosc, string tekst)
+        {
+            return wartosc != null && kultura.CompareInfo.IndexOf(
+                wartosc, tekst, CompareOptions.IgnoreCase) >= 0;
+        }
+
+        // Odświeżenie widoku kolekcji nie wymaga kolejnego zapytania SQL.
+        private void ZastosujFiltry()
+        {
+            if (czyWczytywanie || widokPracownikow == null)
+                return;
+
+            // Usuwamy zaznaczenie, aby nie edytować ukrytego pracownika.
+            TabelaPracownikow.SelectedItem = null;
+            widokPracownikow.Refresh();
+            AktualizujLicznik();
+        }
+
+        // Pokazujemy liczbę pasujących oraz wszystkich pobranych pracowników.
+        private void AktualizujLicznik()
+        {
+            if (widokPracownikow == null)
+                return;
+
+            InformacjaPracownikow.Text = $"Wyświetlono: {widokPracownikow.Count} z {listaPracownikow.Count} pracowników";
+        }
+
+        // Zdarzenie jest wywoływane przy każdej zmianie tekstu.
+        private void PoleSzukaj_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            ZastosujFiltry();
+        }
+
+        // Wybór działu lub stanowiska od razu aktualizuje tabelę.
+        private void Filtr_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            ZastosujFiltry();
+        }
+
+        // Czyścimy wszystkie pola jednocześnie, a potem odświeżamy widok raz.
+        private void PrzyciskWyczyscFiltry_Click(object sender, RoutedEventArgs e)
+        {
+            czyWczytywanie = true;
+            try
+            {
+                PoleSzukaj.Clear();
+                FiltrDzialu.SelectedIndex = FiltrDzialu.Items.Count > 0 ? 0 : -1;
+                FiltrStanowiska.SelectedIndex = FiltrStanowiska.Items.Count > 0 ? 0 : -1;
+            }
+            finally
+            {
+                czyWczytywanie = false;
+            }
+            ZastosujFiltry();
         }
 
         // =============================================
