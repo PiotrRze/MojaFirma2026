@@ -730,6 +730,24 @@
             Visibility="Collapsed"/>
 
         <!-- ============================================ -->
+        <!-- MODUŁ RAPORTÓW I ZESTAWIEŃ                   -->
+        <!-- ============================================ -->
+
+        <!-- Raporty pokazujemy dopiero po wybraniu ich w menu. -->
+        <widoki:WidokRaportow
+            x:Name="ModulRaportow"
+            Grid.Row="0"
+            Grid.Column="1"
+            Visibility="Collapsed"/>
+
+        <!-- Ustawienia pozostają dostępne również bez połączenia z bazą. -->
+        <widoki:WidokUstawien
+            x:Name="ModulUstawien"
+            Grid.Row="0"
+            Grid.Column="1"
+            Visibility="Collapsed"/>
+
+        <!-- ============================================ -->
         <!-- DOLNY PASEK INFORMACYJNY                     -->
         <!-- ============================================ -->
 
@@ -752,7 +770,7 @@
 
                 <!-- Informacja o wersji programu i autorze -->
                 <TextBlock
-                    Text="Wersja 0.10 | Autor: Piotr Sikora"
+                    Text="Wersja 1.00 | Autor: Piotr Sikora"
                     Foreground="White"
                     FontSize="12"
                     VerticalAlignment="Center"

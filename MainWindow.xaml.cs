@@ -20,6 +20,23 @@ namespace MojaFirma2026
         private readonly StatystykiBazy statystykiBazy =
             new StatystykiBazy();
 
+        // Zapamiętujemy nazwę bazy dla bieżącej sesji. Zapis ustawień
+        // nie zmienia aktywnego połączenia przed restartem programu.
+        private readonly string nazwaBazySesji = PobierzNazweBazySesji();
+
+        private static string PobierzNazweBazySesji()
+        {
+            try
+            {
+                return PolaczenieBazy.WczytajUstawienia().BazaDanych;
+            }
+            catch (Exception)
+            {
+                // Nieprawidłowy plik ustawień nie blokuje otwarcia okna.
+                return "nieustalona";
+            }
+        }
+
         // Konstruktor głównego okna aplikacji.
         // Jest wykonywany podczas uruchamiania programu.
         public MainWindow()
@@ -56,7 +73,7 @@ namespace MojaFirma2026
             {
                 // Wyświetlamy informację o poprawnym połączeniu.
                 StatusPolaczenia.Text =
-                    "Baza danych: MojaFirma2026 | Połączono";
+                    "Baza danych: " + nazwaBazySesji + " | Połączono";
 
                 // Ustawiamy jasnozielony kolor tekstu.
                 StatusPolaczenia.Foreground = new SolidColorBrush(
@@ -66,7 +83,7 @@ namespace MojaFirma2026
             {
                 // Wyświetlamy informację o braku połączenia.
                 StatusPolaczenia.Text =
-                    "Baza danych: MojaFirma2026 | Brak połączenia";
+                    "Baza danych: " + nazwaBazySesji + " | Brak połączenia";
 
                 // Ustawiamy jasnoczerwony kolor tekstu.
                 StatusPolaczenia.Foreground = new SolidColorBrush(
@@ -505,6 +522,12 @@ namespace MojaFirma2026
             // Ukrywamy również moduł przydziałów sprzętu.
             ModulPrzydzialowSprzetu.Visibility = Visibility.Collapsed;
 
+            // Ukrywamy moduł raportów podczas zmiany widoku.
+            ModulRaportow.Visibility = Visibility.Collapsed;
+
+            // Ukrywamy ustawienia podczas przełączania modułów.
+            ModulUstawien.Visibility = Visibility.Collapsed;
+
             // Ponownie sprawdzamy połączenie z bazą danych.
             if (SprawdzStanPolaczenia())
             {
@@ -537,6 +560,12 @@ namespace MojaFirma2026
 
             // Ukrywamy również moduł przydziałów sprzętu.
             ModulPrzydzialowSprzetu.Visibility = Visibility.Collapsed;
+
+            // Ukrywamy moduł raportów podczas zmiany widoku.
+            ModulRaportow.Visibility = Visibility.Collapsed;
+
+            // Ukrywamy ustawienia podczas przełączania modułów.
+            ModulUstawien.Visibility = Visibility.Collapsed;
 
             // Sprawdzamy, czy użytkownik wybrał moduł pracowników.
             if (nazwaModulu == "Pracownicy")
@@ -583,6 +612,21 @@ namespace MojaFirma2026
 
                 // Pobieramy aktualne przydziały i statystyki.
                 ModulPrzydzialowSprzetu.WczytajPrzydzialy();
+            }
+            // Sprawdzamy, czy użytkownik wybrał moduł raportów.
+            else if (nazwaModulu == "Raporty")
+            {
+                // Pokazujemy widok raportów i zestawień.
+                ModulRaportow.Visibility = Visibility.Visible;
+
+                // Generujemy aktualny raport wybrany na liście.
+                ModulRaportow.WczytajRaporty();
+            }
+            // Ustawienia otwieramy niezależnie od stanu połączenia SQL.
+            else if (nazwaModulu == "Ustawienia")
+            {
+                ModulUstawien.Visibility = Visibility.Visible;
+                ModulUstawien.WczytajUstawienia();
             }
             else
             {
