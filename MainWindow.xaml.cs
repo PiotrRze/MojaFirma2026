@@ -502,6 +502,9 @@ namespace MojaFirma2026
             // Ukrywamy również moduł ewidencji sprzętu.
             ModulSprzetu.Visibility = Visibility.Collapsed;
 
+            // Ukrywamy również moduł przydziałów sprzętu.
+            ModulPrzydzialowSprzetu.Visibility = Visibility.Collapsed;
+
             // Ponownie sprawdzamy połączenie z bazą danych.
             if (SprawdzStanPolaczenia())
             {
@@ -531,6 +534,9 @@ namespace MojaFirma2026
 
             // Ukrywamy również moduł ewidencji sprzętu.
             ModulSprzetu.Visibility = Visibility.Collapsed;
+
+            // Ukrywamy również moduł przydziałów sprzętu.
+            ModulPrzydzialowSprzetu.Visibility = Visibility.Collapsed;
 
             // Sprawdzamy, czy użytkownik wybrał moduł pracowników.
             if (nazwaModulu == "Pracownicy")
@@ -568,6 +574,15 @@ namespace MojaFirma2026
 
                 // Pobieramy aktualny sprzęt, statusy i statystyki.
                 ModulSprzetu.WczytajSprzet();
+            }
+            // Sprawdzamy, czy użytkownik wybrał moduł przydziałów sprzętu.
+            else if (nazwaModulu == "Przydziały sprzętu")
+            {
+                // Pokazujemy widok ewidencji przydziałów.
+                ModulPrzydzialowSprzetu.Visibility = Visibility.Visible;
+
+                // Pobieramy aktualne przydziały i statystyki.
+                ModulPrzydzialowSprzetu.WczytajPrzydzialy();
             }
             else
             {
