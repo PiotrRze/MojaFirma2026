@@ -1,0 +1,181 @@
+﻿<Window x:Class="MojaFirma2026.Widoki.OknoSprzetu"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Dodawanie sprzętu"
+        Width="620"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="#EAF5F4"
+        FontFamily="Segoe UI"
+        Language="pl-PL"
+        Loaded="OknoSprzetu_Loaded">
+
+    <!-- Wspólny wygląd przycisków formularza. -->
+    <Window.Resources>
+        <Style x:Key="PrzyciskFormularza" TargetType="Button">
+            <Setter Property="Background" Value="#0F766E"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Padding" Value="18,0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <!-- Zaokrąglone tło przycisku. -->
+                        <Border x:Name="TloPrzycisku"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}"
+                                CornerRadius="7">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <!-- Reakcja na mysz, klawiaturę i stan przycisku. -->
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TloPrzycisku" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="TloPrzycisku" Property="Opacity" Value="0.7"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="TloPrzycisku" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="TloPrzycisku" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <!-- Okno składa się z nagłówka i części formularza. -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Zielony nagłówek zgodny ze stylem aplikacji. -->
+        <Border Grid.Row="0" Background="#134E4A" Padding="22,18">
+            <StackPanel Orientation="Horizontal">
+                <!-- Ikona sprzętu firmowego. -->
+                <TextBlock x:Name="IkonaFormularza"
+                           Text="&#xE770;"
+                           FontFamily="Segoe MDL2 Assets"
+                           FontSize="26"
+                           Foreground="White"
+                           VerticalAlignment="Center"
+                           Margin="0,0,12,0"/>
+                <StackPanel>
+                    <!-- Nazwane kontrolki wykorzystamy również podczas edycji. -->
+                    <TextBlock x:Name="NaglowekFormularza"
+                               Text="Dodawanie sprzętu"
+                               FontSize="23"
+                               FontWeight="SemiBold"
+                               Foreground="White"/>
+                    <TextBlock x:Name="OpisFormularza"
+                               Text="Wprowadź dane nowego urządzenia."
+                               FontSize="13"
+                               Foreground="#B8DCD7"
+                               Margin="0,4,0,0"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Biała karta z polami formularza i przyciskami. -->
+        <Border Grid.Row="1" Background="White" CornerRadius="12"
+                BorderBrush="#D5E8E5" BorderThickness="1"
+                Margin="20" Padding="22">
+            <StackPanel>
+                <!-- Trzy wymagane pola tekstowe. Długości zgodne z SQL Server. -->
+                <TextBlock Text="Nazwa sprzętu *" FontSize="13"
+                           FontWeight="SemiBold" Foreground="#134E4A" Margin="0,0,0,5"/>
+                <TextBox x:Name="PoleNazwa" Height="36" FontSize="14" Padding="8,4"
+                         Background="#FAFDFC" BorderBrush="#B7D5D0" Foreground="#1F2937"
+                         VerticalContentAlignment="Center" MaxLength="100" TabIndex="0"/>
+
+                <!-- Wybieramy istniejący typ z listy lub wpisujemy nową kategorię. -->
+                <TextBlock Text="Typ sprzętu *" FontSize="13"
+                           FontWeight="SemiBold" Foreground="#134E4A" Margin="0,12,0,5"/>
+                <ComboBox x:Name="PoleTyp" Height="36" FontSize="14" Padding="8,4"
+                          Background="#FAFDFC" BorderBrush="#B7D5D0" Foreground="#1F2937"
+                          VerticalContentAlignment="Center" TabIndex="1"
+                          IsEditable="True" IsReadOnly="False" IsTextSearchEnabled="False"
+                          MaxDropDownHeight="220"/>
+                <TextBlock Text="Wybierz istniejący typ lub wpisz nowy (maks. 50 znaków)."
+                           FontSize="12" Foreground="#64748B" Margin="0,4,0,0"
+                           TextWrapping="Wrap"/>
+
+                <!-- Numer seryjny rozróżnia urządzenia o tej samej nazwie. -->
+                <TextBlock Text="Numer seryjny *" FontSize="13"
+                           FontWeight="SemiBold" Foreground="#134E4A" Margin="0,12,0,5"/>
+                <TextBox x:Name="PoleNumerSeryjny" Height="36" FontSize="14" Padding="8,4"
+                         Background="#FAFDFC" BorderBrush="#B7D5D0" Foreground="#1F2937"
+                         VerticalContentAlignment="Center" MaxLength="100" TabIndex="2"/>
+
+                <!-- Dwa pola opcjonalne umieszczamy obok siebie. -->
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Data zakupu" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="#134E4A" Margin="0,0,0,5"/>
+                        <!-- Pusta data oznacza NULL. Błędne daty obsługuje zdarzenie. -->
+                        <DatePicker x:Name="PoleDataZakupu" Height="36" FontSize="14"
+                                    Background="#FAFDFC" BorderBrush="#B7D5D0"
+                                    SelectedDateFormat="Short" TabIndex="3"
+                                    DateValidationError="DataZakupu_Blad"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Wartość (zł)" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="#134E4A" Margin="0,0,0,5"/>
+                        <!-- Kwotę sprawdzamy w C# przed zapisaniem. -->
+                        <TextBox x:Name="PoleWartosc" Height="36" FontSize="14" Padding="8,4"
+                                 Background="#FAFDFC" BorderBrush="#B7D5D0" Foreground="#1F2937"
+                                 VerticalContentAlignment="Center" TabIndex="4"/>
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="* Pola obowiązkowe. Data zakupu i wartość są opcjonalne. Kwotę wpisz np. 4500,00."
+                           FontSize="12" Foreground="#64748B" TextWrapping="Wrap" Margin="0,8,0,0"/>
+
+                <!-- Tutaj pojawiają się komunikaty o niepoprawnych danych. -->
+                <TextBlock x:Name="KomunikatFormularza"
+                           FontSize="13" Foreground="#B91C1C"
+                           TextWrapping="Wrap" Margin="0,10,0,10"/>
+                <Separator Background="#D5E8E5" Margin="0,0,0,15"/>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <!-- Anulowanie zamyka okno bez zapisu. -->
+                    <Button Content="Anuluj"
+                            Style="{StaticResource PrzyciskFormularza}"
+                            Background="#E5E7EB" Foreground="#374151"
+                            Margin="0,0,10,0" IsCancel="True" TabIndex="6"
+                            Click="PrzyciskAnuluj_Click"/>
+                    <!-- Zapis wywołuje metodę w warstwie dostępu do danych. -->
+                    <Button x:Name="PrzyciskZapisz"
+                            Style="{StaticResource PrzyciskFormularza}"
+                            IsDefault="True" TabIndex="5"
+                            Click="PrzyciskZapisz_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE74E;" FontFamily="Segoe MDL2 Assets"
+                                       FontSize="16" VerticalAlignment="Center"
+                                       Margin="0,0,8,0"/>
+                            <TextBlock x:Name="TekstPrzyciskuZapisz" Text="Zapisz sprzęt"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

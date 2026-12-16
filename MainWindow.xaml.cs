@@ -499,6 +499,9 @@ namespace MojaFirma2026
             // Ukrywamy również moduł ewidencji stanowisk.
             ModulStanowisk.Visibility = Visibility.Collapsed;
 
+            // Ukrywamy również moduł ewidencji sprzętu.
+            ModulSprzetu.Visibility = Visibility.Collapsed;
+
             // Ponownie sprawdzamy połączenie z bazą danych.
             if (SprawdzStanPolaczenia())
             {
@@ -525,6 +528,9 @@ namespace MojaFirma2026
             ModulPracownikow.Visibility = Visibility.Collapsed;
             ModulDzialow.Visibility = Visibility.Collapsed;
             ModulStanowisk.Visibility = Visibility.Collapsed;
+
+            // Ukrywamy również moduł ewidencji sprzętu.
+            ModulSprzetu.Visibility = Visibility.Collapsed;
 
             // Sprawdzamy, czy użytkownik wybrał moduł pracowników.
             if (nazwaModulu == "Pracownicy")
@@ -553,6 +559,15 @@ namespace MojaFirma2026
 
                 // Pobieramy aktualne stanowiska i liczbę ich pracowników.
                 ModulStanowisk.WczytajStanowiska();
+            }
+            // Sprawdzamy, czy użytkownik wybrał moduł sprzętu.
+            else if (nazwaModulu == "Sprzęt")
+            {
+                // Pokazujemy widok ewidencji sprzętu.
+                ModulSprzetu.Visibility = Visibility.Visible;
+
+                // Pobieramy aktualny sprzęt, statusy i statystyki.
+                ModulSprzetu.WczytajSprzet();
             }
             else
             {

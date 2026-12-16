@@ -707,6 +707,18 @@
             Visibility="Collapsed"/>
 
         <!-- ============================================ -->
+        <!-- MODUŁ EWIDENCJI SPRZĘTU                      -->
+        <!-- ============================================ -->
+
+        <!-- Widok sprzętu zajmuje ten sam obszar co pozostałe moduły. -->
+        <!-- Dane wczytamy dopiero po kliknięciu przycisku Sprzęt. -->
+        <widoki:WidokSprzetu
+            x:Name="ModulSprzetu"
+            Grid.Row="0"
+            Grid.Column="1"
+            Visibility="Collapsed"/>
+
+        <!-- ============================================ -->
         <!-- DOLNY PASEK INFORMACYJNY                     -->
         <!-- ============================================ -->
 
@@ -729,7 +741,7 @@
 
                 <!-- Informacja o wersji programu i autorze -->
                 <TextBlock
-                    Text="Wersja 0.09.2 | Autor: Piotr Sikora"
+                    Text="Wersja 0.09.3 | Autor: Piotr Sikora"
                     Foreground="White"
                     FontSize="12"
                     VerticalAlignment="Center"
